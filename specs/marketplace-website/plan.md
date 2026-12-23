@@ -158,3 +158,21 @@ No blocker prevents starting T1 once G0 is met.
 - **Screenshots:** the maintainer supplies them; the V5 comparison needs them.
 - **Date semantics:** dates are Git-derived version integration timestamps, not publication times (`data-pipeline/AC-14`); the UI says "Updated" and nothing more specific.
 - **Empty marketplace:** `plugins: []` today, so the first real catalogue test uses fixture repositories; budgets are revised after the first real catalogue (spec NFR).
+
+## 9. Implementation record (local, up to the T12 gate)
+
+| Task | Commit | Result |
+| :- | :- | :- |
+| T0 | n/a | G0 passed 2026-12-23: GitHub Actions API shows `validate` on `main` (`c140c60`) succeeded, including the "Check the repository" step (`check.mjs --require-base`) |
+| T1 | `fed1640` | Scaffold, dependency allowlist, base path |
+| T2 | `ff57014`, `f488050` | Pipeline core, fail-closed rules, renames |
+| T3 | `9d54d5c` | Components, declared metadata, publish guard, hashed output |
+| T4 | `46b46ea` | Git-derived dates, SPDX licence |
+| T5 | `d77f613` | Shared analyzer, index, search, filters, sort |
+| T6 | `dce99aa` | `site` job, gated `deploy` job, workflow test, output check |
+| T7 | `ba5042d` | Home page, themes, filters, setup guide, footer, e2e and axe |
+| T8 | `368c127` | Plugin detail, Markdown policy, renames, e2e |
+| T9 | `fea7515` | Benchmarks (search p95 2.0 ms; 100 × 20 build 8.9 s), wording scan |
+| T10 | this change | V1 to V4 pass locally; V5 and the Lighthouse run wait for the maintainer |
+| T11 | this change (A5 note only) | The `site` required check, two real runs and the Pages setting are maintainer actions |
+| T12 | not started | Waits for G0b and approval to push |
