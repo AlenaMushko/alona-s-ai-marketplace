@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: 'not run|not been run|not (been )?(checked|tested|type-checked)|nothing (has been|was) (type-checked|tested|run)|(could|can) ?not (be )?run|couldn.t run'
+pattern: '\b(not|nothing|no|none|never|neither|cannot)\b[^.|\n]{0,60}\b(run|ran|checked|tested|verified|type-?checked)\b|n[''’]t\b[^.|\n]{0,40}\b(run|checked|tested|verified|type-?checked)\b'
 flags: i
 ---

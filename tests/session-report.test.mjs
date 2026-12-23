@@ -29,8 +29,7 @@ const result = (id, extra = {}, block = {}) => ({
 const launch = (id, type, description) => use(id, 'Agent', { subagent_type: type, description, prompt: 'p' });
 
 /** A session with a backend implementer, a UI implementer and a verifier. */
-function session({ main, agents = {}, name = 'session-1' } = {}) {
-  const dir = tempDir();
+function session({ main, agents = {}, name = 'session-1', dir = tempDir() } = {}) {
   write(dir, `${name}.jsonl`, jsonl(main ?? [
     { type: 'user', message: { content: 'go' } },
     says('m1', 0, [10, 20, 30, 40], [launch('t1', 'sdd-engineering:implementer-backend', 'T1 code')]),
@@ -92,6 +91,17 @@ describe('numbers', () => {
     assert.equal(agent.minutes, 3);
     assert.deepEqual(agent.edited, ['/p/a.ts']);
     assert.deepEqual(agent.errors, ['boom']);
+  });
+
+  test('accepts an agent result that is repeated without its id, in any order', () => {
+    const call = says('m1', 0, [10, 20, 30, 40], [launch('t1', 'sdd-engineering:implementer-backend', 'T1 code')]);
+    const full = result('t1', { toolUseResult: { agentId: 'a1', status: 'completed' } });
+    for (const main of [[call, full, call, result('t1')], [call, result('t1'), full]]) {
+      const outcome = report(session({ main }));
+      assert.equal(outcome.status, 0, outcome.output);
+      assert.equal(outcome.data.agents.length, 1);
+      assert.equal(outcome.data.agents[0].status, 'completed');
+    }
   });
 
   test('sums tokens by role', () => {
@@ -162,15 +172,22 @@ describe('flags', () => {
 });
 
 describe('comparison with the previous run', () => {
-  test('uses the newest earlier report in the same folder', () => {
+  test('uses the newest earlier report of the same project', () => {
     const out = tempDir();
-    const first = report(session({ name: 'old' }), [], { out, name: 'old' });
+    const dir = tempDir();
+    const first = report(session({ dir, name: 'old' }), [], { out, name: 'old' });
     assert.equal(first.status, 0, first.output);
     assert.doesNotMatch(readFileSync(join(out, 'old/retro.md'), 'utf8'), /Compared with/);
     utimesSync(join(out, 'old/retro.json'), new Date(0), new Date(0));
-    const second = report(session({ agents: { a2: null } }), [], { out });
+    const second = report(session({ dir, agents: { a2: null } }), [], { out });
     assert.match(second.markdown, /## Compared with old/);
     assert.match(second.markdown, /Flags: 0 → 1/);
+  });
+
+  test('does not compare with a run of another project', () => {
+    const out = tempDir();
+    report(session({ name: 'old' }), [], { out, name: 'old' });
+    assert.doesNotMatch(report(session(), [], { out }).markdown, /Compared with/);
   });
 });
 

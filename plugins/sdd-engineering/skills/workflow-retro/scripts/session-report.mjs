@@ -122,11 +122,13 @@ function launches(file) {
       if (typeof entry.toolUseResult?.agentId === 'string') {
         call.id = entry.toolUseResult.agentId;
         call.status = entry.toolUseResult.status ?? null;
-      } else if (block.is_error) call.status = 'failed to start';
-      else throw unknownFormat(file, 'an agent result has no agent id');
+      } else if (block.is_error) call.status ??= 'failed to start';
+      else call.withoutId = true;
     }
   }
-  return [...calls.values()];
+  // Claude Code can write the same result twice, once without the id.
+  if ([...calls.values()].some((call) => call.withoutId && !call.id)) throw unknownFormat(file, 'an agent result has no agent id');
+  return [...calls.values()].map(({ withoutId, ...call }) => call);
 }
 
 /** Model, turn limit and tools of an agent in this plugin or in the project. Others are not looked up. */
@@ -227,6 +229,7 @@ function analyse(file, featureDir) {
   const linked = new Set(agents.map((agent) => `agent-${agent.id}.jsonl`));
   return {
     session: basename(file, '.jsonl'),
+    project: dirname(resolve(file)),
     summary: {
       agents: agents.length,
       agentTokens: sum(measured, (agent) => agent.newTokens),
@@ -293,15 +296,16 @@ function render(data, previous) {
 
 const modified = (file) => statSync(file).mtimeMs;
 
-function previousReport(out, session) {
+/** The newest earlier report of the same project. Reports of all projects share one folder. */
+function previousReport(out, { session, project }) {
   if (!existsSync(out)) return null;
   const files = readdirSync(out).filter((name) => name !== session)
     .map((name) => join(out, name, 'retro.json')).filter((file) => existsSync(file))
     .sort((a, b) => modified(b) - modified(a));
   for (const file of files) {
     try {
-      const { session: name, summary } = JSON.parse(readFileSync(file, 'utf8'));
-      if (name && summary) return { session: name, summary };
+      const { session: name, project: from, summary } = JSON.parse(readFileSync(file, 'utf8'));
+      if (name && summary && from === project) return { session: name, summary };
     } catch { /* a damaged report is not worth stopping for */ }
   }
   return null;
@@ -333,7 +337,7 @@ function report(options) {
   const data = analyse(find(options.session, options['project-dir'] ?? defaultProject()), options['feature-dir']);
   const dir = join(options.out, data.session);
   const target = join(dir, 'retro.md');
-  const markdown = render(data, previousReport(options.out, data.session));
+  const markdown = render(data, previousReport(options.out, data));
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'retro.json'), `${JSON.stringify(data, null, 2)}\n`);
   writeFileSync(target, markdown);

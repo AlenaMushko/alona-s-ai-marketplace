@@ -89,6 +89,8 @@ tasks with separate files, there are more than six tasks, and time matters more 
 - **Files owned:** exact paths. No two tasks that can run at the same time own the same file. A shared file (route registry, translations, query
   keys, contract) belongs to one task, and the others depend on it.
 - **Order:** contracts and migrations first, then what uses them.
+- **Verify and acceptance:** only checks that can pass as soon as this task and the tasks it depends on are done. All locked tests exist from the start and
+  stay red until their own task is built, so a task never verifies with the whole test suite or with a test file that needs a later task. The final gate runs the whole suite.
 - **Minimal change:** reuse what exists. Prefer additive schema changes. No renames or moves that the spec does not need. Documentation that the feature needs is an ordinary task.
 - **Skills:** list, by full name, only the skills that the task needs and the project's stack justifies.
 
@@ -165,6 +167,7 @@ several packages. Leave out Decisions, Constraints and Interfaces for a small pl
 - Every AC and EC is covered by a task, and by a locked test or a stated other check.
 - No task lacks a purpose in the spec.
 - Every task has a track, owned files, acceptance items and verify commands. No "TBD", "handle edge cases" or "same as T3".
+- For every task: each verify command and acceptance item passes without any task that comes later.
 - No file belongs to two tasks that can run together. Stubs exist for every new symbol that a locked test imports.
 - Every cited path was read or is marked NEW. Every command exists.
 - `Status` is `draft`. Only the user approves, by changing it to `approved`.

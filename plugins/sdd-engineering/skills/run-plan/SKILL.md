@@ -38,7 +38,8 @@ node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" <command> ...
 3. The project must be a Git repository. `git status --porcelain` may show changes only inside `<feature-dir>`. Otherwise stop, list the other
    changes and ask the user to commit or stash them: they could not be told apart from the run's changes.
 4. Read the plan. Stop if a task has no `Track`, `Files owned` or `Verify`, if a track is neither `backend` nor `ui`, or if tasks depend on each other in a
-   circle.
+   circle. Also stop if a task has a verify command or acceptance item that needs a later task, such as the whole test suite while locked tests of other tasks are
+   still red. Name every such line and the correction, so that the user can change the plan once.
 5. Create `RUN/state.json`, replacing one from a finished run. The run ID is the
    output of `start --runs "${CLAUDE_PLUGIN_DATA}/runs" <feature-dir>`, for example `refunds-20260131-1405-x7Kp2a`. Never make one up: other projects use the same folder.
 
