@@ -9,7 +9,7 @@ export function splitFrontmatter(text: string, path: string, warn?: (m: string) 
   if (!m) return { frontmatter: null, body: text };
   const src = m[1] ?? '';
   if (src.length > LIMITS.frontmatter) throw new BuildError(path, 'frontmatter over 16 KiB');
-  const doc = YAML.parseDocument(src, { schema: 'core', maxAliasCount: 10, strict: true, uniqueKeys: true });
+  const doc = YAML.parseDocument(src, { schema: 'core', strict: true, uniqueKeys: true });
   if (doc.errors.length || doc.warnings.length) throw new BuildError(path, `invalid frontmatter: ${(doc.errors[0] ?? doc.warnings[0])!.code}`);
   const data = doc.toJS({ maxAliasCount: 10 }) as unknown;
   const out: Record<string, string | string[]> = {};
