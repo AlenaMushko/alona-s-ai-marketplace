@@ -24,8 +24,7 @@ describe('data-pipeline/AC-12 content-hashed data files', () => {
     const names = writeData(dir, build('# R\none'), '{"index":1}');
     expect(names.catalog).toMatch(/^data\/catalog\.[0-9a-f]{8}\.json$/);
     expect(names.index).toMatch(/^data\/search-index\.[0-9a-f]{8}\.json$/);
-    const start = JSON.parse(readFileSync(join(dir, 'start.json'), 'utf8'));
-    expect(start).toEqual(names);
+    expect(readdirSync(dir)).not.toContain('start.json');
     const catalog = JSON.parse(readFileSync(join(dir, names.catalog.replace('data/', '')), 'utf8'));
     expect(catalog.plugins[0].docsFile).toMatch(/^data\/docs\/p\.[0-9a-f]{8}\.json$/);
     expect(existsSync(join(dir, catalog.plugins[0].docsFile.replace('data/', '')))).toBe(true);

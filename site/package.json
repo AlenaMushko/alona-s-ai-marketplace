@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/unit tests/build",
-    "test:e2e": "playwright test"
+    "test:e2e": "node tests/e2e/prepare.ts && playwright test"
   },
   "dependencies": {
     "mdast-util-to-string": "4.0.0",

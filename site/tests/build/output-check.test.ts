@@ -5,7 +5,8 @@ import MiniSearch from 'minisearch';
 import { describe, expect, it } from 'vitest';
 import { checkOutput } from '../../build/output-check.ts';
 import { MINISEARCH_OPTIONS } from '../../src/shared/search-options.ts';
-import { BASE, BRAND, SITE_ORIGIN } from '../../src/config.ts';
+import { BASE, BRAND } from '../../src/config.ts';
+import { SITE_ORIGIN } from '../../build/config.ts';
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
 const html = (extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

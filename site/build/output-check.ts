@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import MiniSearch from 'minisearch';
-import { BASE, SITE_ORIGIN } from '../src/config.ts';
+import { BASE } from '../src/config.ts';
+import { SITE_ORIGIN } from './config.ts';
 import { MINISEARCH_OPTIONS } from '../src/shared/search-options.ts';
 
 const KB = 1024;
@@ -25,7 +26,8 @@ function walk(dir: string, rel = '', out: string[] = [], problems: string[] = []
 }
 
 const gz = (buf: Buffer | string) => gzipSync(buf).length;
-const attr = (html: string, re: RegExp) => re.exec(html)?.[1];
+const decode = (s: string) => s.replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const attr = (html: string, re: RegExp) => { const v = re.exec(html)?.[1]; return v === undefined ? undefined : decode(v); };
 
 export function checkHead(html: string): string[] {
   const p: string[] = [];
@@ -38,7 +40,7 @@ export function checkHead(html: string): string[] {
   need(/<meta property="og:title"/.test(html) && /<meta property="og:description"/.test(html), 'Open Graph tags');
   need(/<meta name="twitter:card"/.test(html) && /<meta name="twitter:title"/.test(html), 'Twitter tags');
   need(/<link rel="icon"/.test(html), 'a favicon');
-  need(/<noscript>[^<]+<\/noscript>/.test(html), 'a noscript text');
+  need(/<noscript>[\s\S]*?\S[\s\S]*?<\/noscript>/.test(html), 'a noscript text');
   if (attr(html, /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/) !== CSP) p.push('index.html: missing or wrong Content-Security-Policy meta');
   if (/<script(?![^>]*\ssrc=)[^>]*>[^<]/.test(html) || /\son[a-z]+="/.test(html) || /\sstyle="/.test(html)) p.push('index.html: inline script, event handler or style attribute');
   return p;

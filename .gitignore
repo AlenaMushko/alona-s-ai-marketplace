@@ -9,3 +9,5 @@ site/dist/
 site/public/data/
 site/test-results/
 site/playwright-report/
+site/.generated/
+site/.e2e/
