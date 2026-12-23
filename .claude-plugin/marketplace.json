@@ -36,6 +36,18 @@
         "architecture",
         "code-review"
       ]
+    },
+    {
+      "name": "sdd-engineering",
+      "source": "./plugins/sdd-engineering",
+      "description": "Spec Driven Development from the specification to the verified result",
+      "category": "development",
+      "tags": [
+        "sdd",
+        "planning",
+        "tdd",
+        "workflow"
+      ]
     }
   ]
 }

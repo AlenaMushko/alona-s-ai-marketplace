@@ -27,7 +27,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" <command> ...
 **Folders**
 
 - `RUN` = `<feature-dir>/run/`: evidence that agents can read, and `state.json`.
-- `LOCK` = `${CLAUDE_PLUGIN_DATA}/runs/<run-id>`: recorded hashes, outside the project. Never edit it by hand.
+- `LOCK` = `${CLAUDE_PLUGIN_DATA}/runs/<lockId>`: recorded hashes, outside the project. Never edit it by hand.
 
 ## 1. Preflight
 
@@ -42,7 +42,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" <command> ...
 
    ```json
    {
-     "runId": "", "base": "<git rev-parse HEAD>", "mode": "single", "maxFix": 2,
+     "runId": "", "lockId": "<same as runId>", "base": "<git rev-parse HEAD>", "mode": "single", "maxFix": 2,
      "phase": "tests", "testsLocked": [], "lockedFiles": [], "tasksDone": [], "fixRound": 0, "findings": [], "notes": []
    }
    ```
@@ -56,7 +56,17 @@ Update `state.json` after every finished step, before you start the next one. `p
 Use the `runId`, `base`, `mode` and `maxFix` from `state.json`; new arguments win for `mode` and `max-fix`. Run `verify --run "LOCK"`. If it passes, say which step
 comes next and continue there. Do not repeat a track in `testsLocked` or a task in `tasksDone`. A task that was started but not finished
 starts again with a fresh agent, which is told to check the files it owns for a partial result. If the phase is `blocked`, first tell the
-user what blocked the run, and continue only if that has changed.
+user what blocked the run, and continue only if that has changed. Then set `phase` back to the step that was blocked.
+
+**If `verify` fails here,** a protected file changed since the last step. Name each file, ask the user whether they changed it on purpose, and end your turn.
+Only after the user has clearly confirmed **every** named file:
+
+1. Check `approved` again. A changed spec or plan needs `Status: approved`, set by the user.
+2. Set `lockId` to the run ID with the next number (`<run-id>-2`), and `record` the spec, the plan and all `lockedFiles` there. The old record stays.
+3. Add "changed by the user during the run: <files>" to `notes`, so that the report shows it.
+4. If the spec or plan changed, ask which tasks are affected and remove them from `tasksDone`. If a test changed, run it and continue with the task that owns the code.
+
+Never take this path because of an agent's change, or on your own judgement.
 
 ## 2. Tests (RED)
 
