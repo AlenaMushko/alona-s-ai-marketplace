@@ -1,6 +1,6 @@
 import { Icon } from '../icons.tsx';
 
-/** Shown when the whole catalogue is empty (search-cards/EC-2). Decorative art uses the theme tokens only. */
+/** Shown when the whole catalogue is empty or no type is selected (search-cards/EC-2, AC-21). Decorative art uses the theme tokens only. */
 export function EmptyMarketplace({ repository }: { repository: string }) {
   return (
     <section className="panel empty-market" aria-labelledby="empty-h">
@@ -16,7 +16,7 @@ export function EmptyMarketplace({ repository }: { repository: string }) {
       <p>The marketplace is just getting started.</p>
       <p>New plugins, skills and agents will appear here as they are published.</p>
       <a className="outline-button" href={`https://github.com/${repository}`} rel="noopener noreferrer">
-        Explore on GitHub <Icon name="external" size={16} />
+        <Icon name="github" size={16} /> Explore on GitHub <Icon name="external" size={14} />
       </a>
     </section>
   );

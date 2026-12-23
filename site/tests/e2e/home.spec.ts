@@ -79,9 +79,11 @@ test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
     await box(/^Skills/).uncheck();
     await expect(box(/^Plugins/)).not.toBeChecked();
     await expect(box(/^Skills/)).not.toBeChecked();
-    await expect(cards(page)).toHaveCount(0); // no type selected: nothing is listed
-    await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible();
-    await page.locator('.state-actions').getByRole('button', { name: 'Clear filters' }).click();
+    await expect(cards(page)).toHaveCount(0); // no type selected: nothing is listed, and the placeholder is shown
+    await expect(page.getByRole('heading', { name: 'Something great is coming.' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Explore on GitHub' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No matching results' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear all' }).click();
     await expect(box(/^All/)).toBeChecked();
     expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].length).toBeGreaterThan(2);
     await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
@@ -91,6 +93,20 @@ test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
     await expect(box(/^All/)).toBeChecked();
     await expect(box(/^Skills/)).toBeChecked();
     await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
+  });
+
+  test('a selected type or filter with no entries shows No matching results with Clear filters', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('./');
+    await ready(page);
+    await page.getByRole('checkbox', { name: /^alpha/ }).check();
+    await page.getByRole('checkbox', { name: /^Hooks/ }).check();
+    await page.getByRole('checkbox', { name: /^Plugins/ }).uncheck();
+    await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Something great is coming.' })).toHaveCount(0);
+    await page.locator('.state-actions').getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page.getByRole('checkbox', { name: /^All/ })).toBeChecked();
+    expect(await cards(page).count()).toBeGreaterThan(0);
   });
 
   test('a search starts with All checked; unchecking the other types leaves only the chosen one; filters narrow with counts', async ({ page }) => {

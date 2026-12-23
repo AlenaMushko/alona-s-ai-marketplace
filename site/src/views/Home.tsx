@@ -147,7 +147,7 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
                 </span>
               </label>
             </div>
-            {count === 0 ? (
+            {filters.types?.length === 0 ? <EmptyMarketplace repository={repo} /> : count === 0 ? (
               <StateMessage icon="search" title="No matching results"
                 actions={<>
                   {filtersActive(filters) ? <button type="button" className="outline-button" onClick={() => change(CLEARED)}>Clear filters</button> : null}
