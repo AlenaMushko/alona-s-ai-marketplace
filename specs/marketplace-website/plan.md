@@ -177,4 +177,4 @@ No blocker prevents starting T1 once G0 is met.
 | T11 | this change (A5 note only) | The `site` required check, two real runs and the Pages setting are maintainer actions |
 | T12 | not started | Waits for G0b and approval to push |
 
-UI refinements, approved 2026-12-23 and recorded in `design.md` (revision 6): icon-only sun/moon theme toggle with a conditional "Use the system theme" reset, 32 px header-to-hero spacing, filter panel visible in the empty-catalogue state, and `npm run dev:mock` (the E2E fixture catalogue in the ignored `site/.e2e/`; `build/mock-isolation.test.ts` guards the isolation).
+UI refinements, approved 2026-12-23 and recorded in `design.md` (revision 6): icon-only sun/moon theme toggle with a conditional "Use the system theme" reset, 32 px header-to-hero spacing, filter panel visible in the empty-catalogue state. The mock-data dev server (`npm run dev:mock`) was removed; the E2E fixture catalogue is generated only into the ignored `site/.e2e/` by `test:e2e`, and `build/mock-isolation.test.ts` guards the isolation.
