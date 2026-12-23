@@ -195,5 +195,7 @@ export const t = {
     prerequisites: PREREQUISITES,
     noPrerequisites: 'No prerequisites listed in README',
     notes: 'Also in this plugin',
+    keyNotIndexed: (key: string) => `${key} is declared in plugin.json and is not indexed`,
+    dirNotIndexed: (dir: string) => `${dir}/ is present and is not indexed`,
   },
 } as const;

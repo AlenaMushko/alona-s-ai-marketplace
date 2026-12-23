@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { splitFrontmatter, titleOf } from './markdown.ts';
+import { t } from '../src/i18n.ts';
 import { BuildError, LIMITS, assertReadablePath, clean, guardSecrets, isObject, isTruncated, readJson, readRegular, slug } from './util.ts';
 import type { Component, ComponentDeclared, ComponentType, Declared, DocRef } from './types.ts';
 
@@ -189,8 +190,8 @@ export function discoverComponents(ctx: Ctx, pj: Record<string, unknown>) {
   declared.mcpServers.sort((a, b) => (a.name < b.name ? -1 : 1));
 
   // Present but never indexed (EC-14).
-  for (const k of UNSUPPORTED_KEYS) if (pj[k] !== undefined) declared.notes.push(`${k} is declared in plugin.json and is not indexed`);
-  for (const d of ['bin', 'monitors', 'output-styles']) if (existsSync(join(root, base, d))) declared.notes.push(`${d}/ is present and is not indexed`);
+  for (const k of UNSUPPORTED_KEYS) if (pj[k] !== undefined) declared.notes.push(t.declared.keyNotIndexed(k));
+  for (const d of ['bin', 'monitors', 'output-styles']) if (existsSync(join(root, base, d))) declared.notes.push(t.declared.dirNotIndexed(d));
   declared.notes.sort();
 
   if (components.length > LIMITS.components) throw new BuildError(base, `${components.length} components, the limit is ${LIMITS.components}`);

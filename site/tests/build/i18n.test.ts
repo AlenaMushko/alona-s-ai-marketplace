@@ -46,6 +46,12 @@ describe('search-cards/AC-26 central UI strings', () => {
   it('no component, view or loader holds its own UI text', () => {
     expect(files(src).flatMap((f) => hardcoded(readFileSync(f, 'utf8'), relative(src, f)))).toEqual([]);
   });
+  it('the notes that the build writes for the detail page come from the same file', () => {
+    const build = readFileSync(join(src, '..', 'build', 'components.ts'), 'utf8');
+    const notes = [...build.matchAll(/notes\.push\((.*?)\);/g)].map((m) => m[1]!);
+    expect(notes.length).toBeGreaterThan(0);
+    for (const note of notes) expect(note).toMatch(/^t\.declared\./);
+  });
   it('index.html takes its text from the same file', () => {
     const html = readFileSync(join(src, '..', 'index.html'), 'utf8').replace(/%[A-Z_]+%/g, '').replace(/<script[\s\S]*?<\/script>|<[^>]+>/g, '');
     expect(html).not.toMatch(/\p{L}/u);
