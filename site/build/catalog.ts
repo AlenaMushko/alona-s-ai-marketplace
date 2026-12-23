@@ -156,7 +156,9 @@ export function buildCatalog(root: string, opts: BuildOptions): BuildResult {
       return [];
     });
     const docs = collectDocs(root, name, opts.repository, commit, warn);
-    const { components, declared } = discoverComponents();
+    const found = discoverComponents({ root, plugin: name, repository: opts.repository, commit, warn }, pj);
+    const { components, declared } = found;
+    Object.assign(docs.documents, found.documents);
     const dates = pluginDates(root, name, committedAt);
     const docsJson: PluginDocs = { schemaVersion: 1, plugin: name, documents: docs.documents };
     docsOut[name] = docsJson;
