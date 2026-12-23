@@ -409,7 +409,7 @@ The repository documents these steps and never changes user settings: it ships n
 
 Release Please would need Conventional Commits and write permissions for release pull requests. Pull requests opened with `GITHUB_TOKEN` do not trigger workflows, which conflicts with a required check. Revisit when there are several plugins or releases become frequent.
 
-Until then: edit `version` and `CHANGELOG.md` in the pull request (C8 enforces the bump), merge, then `claude plugin tag plugins/<name> --push`.
+Instead, two small local scripts wrap the native commands: `scripts/release.mjs` (bump and changelog, then guarded `claude plugin tag`) and `scripts/rollback.mjs` (restore a tagged version under a higher number). The documentation describes releasing by `version` and tags ([dependencies](https://code.claude.com/docs/en/plugins/dependencies), [hosting](https://code.claude.com/docs/en/plugins/host-marketplace)); no rollback command or procedure was found there. C8 still enforces the bump. See `CONTRIBUTING.md`.
 
 ### 6.6 Lifecycle acceptance criteria (Phase B)
 

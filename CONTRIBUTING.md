@@ -58,10 +58,23 @@ Change the version whenever a file in the plugin changes, except `README.md`, `C
 
 ## Releasing
 
-1. Raise `version` and update `CHANGELOG.md` in the pull request.
-2. Merge after CI passes. Users with auto-update can receive it from this point.
-3. Tag it: `claude plugin tag plugins/<name> --push` creates `<name>--v<version>`.
+1. In a branch: `node scripts/release.mjs prepare <name> <patch|minor|major> --note "What changed"`. It raises `version` and adds the `CHANGELOG.md` entry.
+2. Open a pull request and merge after CI passes. Users with auto-update can receive the version from this point.
+3. On an up-to-date `main`: `node scripts/release.mjs tag <name> --dry-run`, then the same command with `--push`.
+
+`tag` refuses unless the tree is clean, `HEAD` equals `origin/main`, the version is higher than every `<name>--v*` tag, the changelog has an entry for it and `scripts/check.mjs` passes. It then runs `claude plugin tag`, never with `--force`. It does not query GitHub, so confirm yourself that CI passed on `main`.
 
 **Before a first release,** also verify from GitHub in a clean `CLAUDE_CONFIG_DIR`: discovery, install, manual update, auto-update, data kept across an update, and a rollback. A local-path install loads files in place and hides cache problems.
 
-**Rollback:** revert the change and release it with a new, higher patch version. Never move or delete a tag.
+## Rolling back
+
+```bash
+node scripts/rollback.mjs <name> --to <good-version> --note "Why"
+```
+
+It restores the plugin's files from the tag `<name>--v<good-version>`, keeps the changelog, and sets a new, higher patch version. It only changes and stages files: review `git diff --staged`, then commit, merge and tag as for any release.
+
+- Never move or delete a tag, and never lower a version.
+- Check that the older code can read data the newer version wrote.
+- It does not restore anything outside `plugins/<name>/`, such as the marketplace entry. It does not undo a rename or removal.
+- Users with auto-update receive the fix automatically; others when they update.
