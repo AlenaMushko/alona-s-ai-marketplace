@@ -2,7 +2,16 @@
 
 A public marketplace of Claude Code plugins.
 
-**There are no plugins yet.** The repository infrastructure comes first.
+## Plugins
+
+| Plugin | What it does | Depends on |
+| :- | :- | :- |
+| [`sdd-engineering`](plugins/sdd-engineering/README.md) | Spec Driven Development: spec, plan, test-first implementation and verification | the three below |
+| [`architecture-review`](plugins/architecture-review/README.md) | Read-only architecture review of diffs, paths and plans | `engineering-paved-path` |
+| [`research-tools`](plugins/research-tools/README.md) | Read-only research in your codebase and on the web | none |
+| [`engineering-paved-path`](plugins/engineering-paved-path/README.md) | Twelve engineering skills: architecture, React, Fastify, PostgreSQL, testing, security and more | none |
+
+Dependencies are installed automatically.
 
 ## Install
 

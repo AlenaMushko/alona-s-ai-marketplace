@@ -1,0 +1,15 @@
+{
+  "name": "research-tools",
+  "version": "1.0.0",
+  "description": "Read-only researcher for codebase and web questions, with evidence for every conclusion",
+  "author": {
+    "name": "Alona Myshko"
+  },
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "codebase",
+    "documentation",
+    "read-only"
+  ]
+}
