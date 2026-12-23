@@ -4,5 +4,18 @@
   "owner": {
     "name": "Alona Myshko"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "engineering-paved-path",
+      "source": "./plugins/engineering-paved-path",
+      "description": "Twelve engineering skills for TypeScript projects",
+      "category": "development",
+      "tags": [
+        "architecture",
+        "react",
+        "backend",
+        "testing"
+      ]
+    }
+  ]
 }

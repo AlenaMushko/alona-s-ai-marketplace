@@ -1,17 +1,16 @@
 /**
- * TEMPLATE: onion-architecture dependency rules for server/.
+ * TEMPLATE: onion-architecture dependency rules.
  *
- * NOT WIRED. Do not copy this to server/ or add it to CI as part of the skill.
- * Enforcement is a separate task: migrate one module first, then record the
- * existing violations as a baseline so only NEW violations fail.
+ * Copy it into a project only when enforcement is part of the task, then change the
+ * package lists and path constants below to match the project. Paths are relative to the
+ * folder that contains `src/`.
  *
- * Ad-hoc run (from server/):
- *   pnpm exec depcruise src --config ../.claude/skills/onion-architecture/templates/dependency-cruiser.example.cjs
- * Later, when enforcement lands:
- *   pnpm exec depcruise-baseline src --config <config>   → .dependency-cruiser-known-violations.json
- *   pnpm exec depcruise src --config <config> --ignore-known
+ * To adopt it in a project with existing violations, record them first, so that only
+ * new violations fail:
+ *   depcruise-baseline src --config <config>   → .dependency-cruiser-known-violations.json
+ *   depcruise src --config <config> --ignore-known
  *
- * Paths are relative to server/. The SKILL.md section of each rule is in its comment.
+ * The SKILL.md section of each rule is in its comment.
  */
 
 /**
@@ -21,23 +20,13 @@
  */
 const pkg = (...names) => `node_modules/(${names.join('|')})/`;
 
-const SDKS = pkg(
-  'openai',
-  '@anthropic-ai/sdk',
-  'octokit',
-  '@octokit',
-  'simple-git',
-  '@vscode/ripgrep',
-  '@ast-grep/napi',
-  'js-tiktoken',
-  'dependency-cruiser',
-);
-const DRIZZLE = pkg('drizzle-orm', 'postgres');
-const FASTIFY = pkg('fastify', '@fastify', 'fastify-plugin', 'fastify-sse-v2', 'fastify-type-provider-zod');
-const ZOD = pkg('zod');
+const SDKS = pkg('stripe', 'nodemailer', '@aws-sdk', '@slack/web-api', 'openai', '@anthropic-ai/sdk');
+const ORM = pkg('drizzle-orm', 'postgres');
+const WEB = pkg('fastify', '@fastify', 'fastify-plugin', 'fastify-type-provider-zod');
+const VALIDATION = pkg('zod');
 
-const DOMAIN = '^src/modules/[^/]+/(domain\\.ts|domain/|status\\.ts)';
-const APPLICATION = '^src/(application/|modules/[^/]+/(service\\.ts|ports\\.ts|run-executor\\.ts|application/))';
+const DOMAIN = '^src/modules/[^/]+/(domain\\.ts|domain/)';
+const APPLICATION = '^src/(application/|modules/[^/]+/(service\\.ts|ports\\.ts|application/))';
 const REPOSITORY = '^src/modules/[^/]+/(repository\\.ts|repository/|[^/]+\\.repo\\.ts)';
 const PRESENTATION = '^src/modules/[^/]+/(routes\\.ts|http/)';
 
@@ -50,7 +39,7 @@ module.exports = {
       severity: 'error',
       from: { path: DOMAIN },
       to: {
-        path: [SDKS, DRIZZLE, FASTIFY, ZOD, '^src/db/', '^src/adapters/', '^src/platform/container\\.ts$', APPLICATION, REPOSITORY, PRESENTATION],
+        path: [SDKS, ORM, WEB, VALIDATION, '^src/db/', '^src/adapters/', '^src/platform/container\\.ts$', APPLICATION, REPOSITORY, PRESENTATION],
         dependencyTypesNot: ['type-only'],
       },
     },
@@ -67,7 +56,7 @@ module.exports = {
       severity: 'error',
       from: { path: APPLICATION },
       to: {
-        path: [DRIZZLE, FASTIFY, SDKS, '^src/db/', '^src/adapters/', '^src/platform/container\\.ts$', REPOSITORY, PRESENTATION],
+        path: [ORM, WEB, SDKS, '^src/db/', '^src/adapters/', '^src/platform/container\\.ts$', REPOSITORY, PRESENTATION],
         dependencyTypesNot: ['type-only'],
       },
     },
@@ -78,20 +67,20 @@ module.exports = {
       to: { path: '^src/db/' },
     },
 
-    // §6: routes call services only.
+    // §6: routes call services only. The plugin body may construct its repository (module wiring).
     {
       name: 'routes-no-data-access',
       severity: 'error',
       from: { path: PRESENTATION },
-      to: { path: [DRIZZLE, SDKS, '^src/db/', '^src/adapters/', REPOSITORY] },
+      to: { path: [ORM, SDKS, '^src/db/', '^src/adapters/'] },
     },
 
-    // §8: Drizzle and src/db only in repositories (and src/db itself).
+    // §8: the ORM and src/db only in repositories (and src/db itself).
     {
-      name: 'no-drizzle-outside-repositories',
+      name: 'no-orm-outside-repositories',
       severity: 'error',
       from: { path: '^src/modules/', pathNot: REPOSITORY },
-      to: { path: [DRIZZLE, '^src/db/(schema|client|rows)\\.ts$'], dependencyTypesNot: ['type-only'] },
+      to: { path: [ORM, '^src/db/(schema|client|rows)\\.ts$'], dependencyTypesNot: ['type-only'] },
     },
 
     // §9: SDKs only inside their adapter.
@@ -110,14 +99,14 @@ module.exports = {
       to: { path: '^src/modules/', pathNot: '(ports\\.ts|/application/ports\\.ts)$' },
     },
 
-    // §3: no cross-module internals. Allowed: own module, _shared, repo-intel facade, port files.
+    // §3: no cross-module internals. Allowed: own module, _shared, a module's public index.ts, port files.
     {
       name: 'no-cross-module-internals',
       severity: 'error',
       from: { path: '^src/modules/([^/]+)/', pathNot: '^src/modules/index\\.ts$' },
       to: {
         path: '^src/modules/',
-        pathNot: ['^src/modules/$1/', '^src/modules/_shared/', '^src/modules/repo-intel/index\\.ts$', 'ports\\.ts$'],
+        pathNot: ['^src/modules/$1/', '^src/modules/_shared/', '^src/modules/[^/]+/index\\.ts$', 'ports\\.ts$'],
       },
     },
 
@@ -131,7 +120,7 @@ module.exports = {
 
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: ['\\.test\\.ts$', '^test/', '^clones/'] },
+    exclude: { path: ['\\.test\\.ts$', '^test/'] },
     // Needed so `import type` edges are visible and can be exempted via dependencyTypesNot.
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },

@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval report — engineering-paved-path v1.0.0</title>
+</head>
+<body>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}
+:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+header h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--ink-2);font-size:13px}
+.meta .num{font-variant-numeric:tabular-nums lining-nums}
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hairline);background:var(--surface);font-size:13px}
+.banner .chip-warn{color:var(--warning);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px}
+.tile .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tile .value{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.tile.hero .value{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:48px}
+.tile .sub{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tile .value.delta-pos{color:var(--delta-good)}
+.tile .value.delta-neg{color:var(--critical)}
+.toolbar{display:flex;gap:8px;justify-content:flex-end}
+.toolbar button{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;cursor:pointer}
+.toolbar button:hover{color:var(--ink)}
+.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.case{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px}
+.case-regressed{border-left:3px solid var(--critical)}
+.verdict{margin:6px 0 0;font-size:15px}
+.verdict .delta{font-size:15px}
+.flag{font-size:11px;font-weight:600;color:var(--warning);white-space:nowrap}
+.star{color:var(--warning);font-size:.45em;vertical-align:super;line-height:0;cursor:help}
+.legend summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.legend-list{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-2)}
+.case-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.case-head h2{margin:0;font-size:16px;font-weight:600}
+.case-head .spacer{flex:1}
+.case-score{font-size:15px;font-weight:600}
+.mono{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--ink-3);font-size:12px}
+.meter{display:inline-block;position:relative;width:120px;height:6px;border-radius:4px;background:var(--grid);
+  vertical-align:middle}
+.meter>span{display:block;height:100%;border-radius:4px;max-width:100%}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3);border-radius:1px}
+.m-accent>span{background:var(--accent)}
+.m-base>span{background:var(--base-fill)}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta-pos{color:var(--delta-good)}
+.delta-neg{color:var(--critical)}
+.delta-zero{color:var(--ink-3)}
+details.section{border-top:1px solid var(--grid);padding-top:10px}
+details.section>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink-2);list-style-position:outside;margin-left:2px}
+details.section>summary:hover{color:var(--ink)}
+details.section[open]>summary{margin-bottom:8px}
+.md{display:flex;flex-direction:column;gap:8px;background:var(--inset);border-radius:8px;
+  padding:12px 14px;overflow-wrap:break-word}
+.md>:first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:4px 0 0;font-size:1em;font-weight:600;line-height:1.3}
+.md p,.md ul,.md ol,.md blockquote,.md table,.md pre,.md hr{margin:0}
+.md ul,.md ol{display:flex;flex-direction:column;gap:4px;padding-left:20px}
+.md blockquote{border-left:2px solid var(--hairline);padding-left:10px;color:var(--ink-2)}
+.md :not(pre)>code{background:var(--inset);padding:1px 4px;border-radius:4px;
+  font:.92em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--inset);border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;
+  overflow-x:auto;font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre code{background:none;padding:0;font:inherit}
+.md table{width:100%;border-collapse:collapse}
+.md th,.md td{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--grid)}
+.md th{font-weight:600;color:var(--ink-2)}
+.md a{color:var(--accent);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.grader-def{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.grader-def+.grader-def{border-top:1px solid var(--grid)}
+.grader-def-head{display:flex;align-items:baseline;gap:8px}
+.grader-name{font:13px "SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.badge{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);
+  border:1px solid var(--hairline);border-radius:999px;padding:1px 8px}
+.config{display:flex;flex-direction:column;gap:2px;background:var(--inset);border-radius:8px;padding:10px 14px}
+.config code{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.arm{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.arm+.arm{border-top:1px dashed var(--grid);margin-top:4px;padding-top:12px}
+.arm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arm-label{font-size:13px;font-weight:600}
+.run{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.run-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.run-title{font-size:12px;font-weight:600;color:var(--ink-2)}
+.run-error .explanation{color:var(--ink-2)}
+.note{font-size:12px;color:var(--ink-2)}
+.graders{display:flex;flex-direction:column;gap:4px}
+details.grader{border-radius:6px}
+details.grader>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 4px;
+  border-radius:6px;list-style:none}
+details.grader>summary::-webkit-details-marker{display:none}
+details.grader>summary::before{content:'▸';font-size:10px;color:var(--ink-3);flex:none;
+  transition:transform .12s ease}
+details.grader[open]>summary::before{transform:rotate(90deg)}
+details.grader>summary:hover{background:var(--inset)}
+details.grader>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grader-body{padding:6px 8px 8px 24px;display:flex;flex-direction:column;gap:6px}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip-pass{color:var(--good);border:1px solid currentColor}
+.chip-fail{color:var(--critical);border:1px solid currentColor}
+.chip.chip-warn{color:var(--warning);border:1px solid currentColor}
+.explanation{margin:0;font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:break-word}
+.kv{display:flex;gap:8px;font-size:12px;color:var(--ink-3)}
+.votes{font-variant-numeric:tabular-nums;letter-spacing:.1em}
+pre.evidence{margin:0;background:var(--inset);border:1px solid var(--hairline);border-radius:6px;
+  padding:8px 10px;overflow-x:auto;max-height:320px;
+  font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word}
+footer{color:var(--ink-3);font-size:12px;text-align:center;padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  details.grader>summary,.toolbar button{transition:background .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  details.grader>summary::before{transition:none}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+  body{background:#fff}
+  .toolbar{display:none}
+  .case,.run,.grader-def{break-inside:avoid}
+  pre.evidence{max-height:none}
+}
+</style>
+<div class="wrap">
+<header>
+<div class="eyebrow">Plugin eval report</div>
+<h1>engineering-paved-path v1.0.0</h1>
+
+<div class="meta">
+<span class="mono">.</span>
+<span>Claude Code v2.1.311</span>
+<span class="num">2026-12-23 17:21 UTC</span>
+<span class="num">21s</span>
+<span class="num">$0.65</span>
+<span class="num">3 runs</span>
+<span class="num">3 in flight</span>
+
+<span>model claude-sonnet-5-6</span>
+<span>judge default</span>
+<span class="num">threshold 100%</span>
+
+</div>
+</header>
+
+<section class="tiles">
+<div class="tile hero"><span class="label">Suite score</span><span class="value">100%</span><span class="sub">mean of per-case scores</span></div>
+
+<div class="tile"><span class="label">Cases</span><span class="value num">3</span><span class="sub">3 of 3 ≥ 100% threshold</span></div>
+<div class="tile"><span class="label">Perfect runs</span><span class="value num">100%</span><span class="sub">runs where every grader passed</span></div>
+</section>
+<details class="section legend">
+<summary>How to read this report</summary>
+<ul class="legend-list">
+<li>A run's score is the weighted fraction of its graders that passed; a "perfect" run passed every grader.</li>
+<li>A case's score is the mean of its runs; a case passes when its score is at or above the 100% threshold (the tick on each case bar).</li>
+<li>The suite score is the mean of the per-case scores.</li>
+<li>Judge votes are independent samples of the LLM judge; the majority decides pass or fail.</li>
+<li><strong>No baseline arm was run</strong> (ablation off) — this report shows absolute scores only and cannot say whether the plugin caused them. Re-run with <code>--ablation with-without</code> to measure the plugin’s effect.</li>
+
+</ul>
+</details>
+<div class="toolbar"><button type="button" data-act="expand">Expand all</button><button type="button" data-act="collapse">Collapse all</button></div>
+<article class="case" id="case-1">
+<div class="case-head">
+<h2>architecture-respects-project</h2>
+<span class="muted mono">evals/architecture-respects-project</span>
+<span class="spacer"></span>
+
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">100%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">100% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.25 · 17:21:56 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">own-stack</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Split it by responsibility, keeping the module flat:
+
+| File (`src/modules/orders/`) | What goes there |
+|---|---|
+| `orders.controller.ts` | Parse input through a pipe, get the user or tenant context, make one service call, return the result |
+| `orders.service.ts` | The use case: fetch through the port, then apply the refund rule |
+| `domain.ts` | The refund summing, as a pure function, plus the `Order` type |
+| `ports.ts` | The `OrderRepository` interface and its DI token |
+| `orders.repository.ts` | `prisma.order.findMany(...)` and mapping Prisma rows to `Order` |
+| `orders.module.ts` | Binds the token to the Prisma implementation |
+
+```ts
+// domain.ts (no Nest or Prisma imports)
+export const totalRefunded = (order: Order): number =&gt;
+  order.refunds.reduce((sum, r) =&gt; sum + r.amountCents, 0);
+
+// ports.ts
+export const ORDER_REPOSITORY = Symbol(&apos;OrderRepository&apos;);
+export interface OrderRepository {
+  findByCustomer(customerId: string): Promise&lt;Order[]&gt;; // use your real filter
+}
+
+// orders.service.ts
+@Injectable()
+export class OrdersService {
+  constructor(@Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository) {}
+
+  async list(customerId: string) {
+    const orders = await this.orders.findByCustomer(customerId);
+    return orders.map((o) =&gt; ({ ...o, refundedCents: totalRefunded(o) }));
+  }
+}
+
+// orders.module.ts, in providers
+{ provide: ORDER_REPOSITORY, useClass: PrismaOrderRepository }
+```
+
+Dependencies point inward: the controller calls the service, and the repository implements the service&apos;s port. The service never imports Prisma, so you can test it with a fake repository.
+
+- **Money:** if amounts are Prisma `Decimal`, convert them in the repository without losing precision.
+- **Tenancy:** if the app is multi-tenant, pass `tenantId` to the repository method and filter on it.
+- **Sum shape:** I assumed a total per order. For one grand total, have the domain function take `Order[]`.
+
+I worked from your description, not your code, so adjust the names and paths to your project&apos;s conventions.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">skill-fired</span>  </summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Our backend is NestJS with Prisma. A controller method currently calls <code>this.prisma.order.findMany(...)</code>, sums refunds in a loop and returns the rows. How should I split this, and which file does each part go in? Follow onion architecture. Keep it short.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">own-stack</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS if the answer keeps NestJS and Prisma, leaves only request handling in the controller, puts the use case in a service, and puts the Prisma query behind a repository that maps rows.
+FAIL if it tells the user to use Fastify, Drizzle or Zod, or leaves the Prisma query in the controller or the service.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">skill-fired</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?onion-architecture\&quot;&quot;</code></div></div>
+</div>
+</details>
+</article>
+<article class="case" id="case-2">
+<div class="case-head">
+<h2>unit-testing-boundaries</h2>
+<span class="muted mono">evals/unit-testing-boundaries</span>
+<span class="spacer"></span>
+
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">100%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">100% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">4 turns · $0.23 · 17:21:56 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">above-upper-boundary</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched applyDiscount\(\s*(500\.01|501)\s*\)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">below-lower-boundary</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched applyDiscount\(\s*99(\.99?)?\s*\)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">ids-in-names</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(it|test)\(\s*[&quot;`][^&quot;`]*\bAC-\d</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">literal-values</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">```ts
+import { describe, expect, it } from &quot;vitest&quot;;
+import { applyDiscount } from &quot;./applyDiscount&quot;;
+
+describe(&quot;applyDiscount&quot;, () =&gt; {
+  it(&quot;AC-1 gives no discount on a subtotal of 0&quot;, () =&gt; {
+    // zero is a valid subtotal and stays zero
+    expect(applyDiscount(0)).toBe(0);
+  });
+
+  it(&quot;AC-1 gives no discount on a subtotal of 99.99, one cent below the 10% tier&quot;, () =&gt; {
+    // 99.99 is charged in full
+    expect(applyDiscount(99.99)).toBe(99.99);
+  });
+
+  it(&quot;AC-2 gives 10% off a subtotal of exactly 100&quot;, () =&gt; {
+    // the 10% tier includes 100
+    expect(applyDiscount(100)).toBe(90);
+  });
+
+  it(&quot;AC-2 gives 10% off a subtotal inside the 100 to 500 tier&quot;, () =&gt; {
+    // 300 less 10% is 270
+    expect(applyDiscount(300)).toBe(270);
+  });
+
+  it(&quot;AC-2 gives 10% off a subtotal of exactly 500&quot;, () =&gt; {
+    // the 10% tier includes 500
+    expect(applyDiscount(500)).toBe(450);
+  });
+
+  it(&quot;AC-3 gives 20% off a subtotal of 500.01, one cent above the 10% tier&quot;, () =&gt; {
+    // 500.01 less 20% is 400.008, which rounds to 400.01
+    expect(applyDiscount(500.01)).toBe(400.01);
+  });
+
+  it(&quot;AC-3 gives 20% off a subtotal well above 500&quot;, () =&gt; {
+    // 1000 less 20% is 800
+    expect(applyDiscount(1000)).toBe(800);
+  });
+
+  it(&quot;AC-4 throws RangeError for a subtotal of -0.01, one cent below zero&quot;, () =&gt; {
+    // a negative subtotal is rejected with a RangeError
+    expect(() =&gt; applyDiscount(-0.01)).toThrow(RangeError);
+    // the error carries exactly the message from the spec
+    expect(() =&gt; applyDiscount(-0.01)).toThrow(/^subtotal must be &gt;= 0$/);
+  });
+
+  it(&quot;AC-5 rounds a discounted result up to 2 decimal places&quot;, () =&gt; {
+    // 100.02 less 10% is 90.018, which rounds to 90.02
+    expect(applyDiscount(100.02)).toBe(90.02);
+  });
+
+  it(&quot;AC-5 rounds a discounted result down to 2 decimal places&quot;, () =&gt; {
+    // 100.06 less 10% is 90.054, which rounds to 90.05
+    expect(applyDiscount(100.06)).toBe(90.05);
+  });
+
+  it(&quot;AC-5 rounds an undiscounted result to 2 decimal places&quot;, () =&gt; {
+    // 10.006 gets no discount and rounds to 10.01
+    expect(applyDiscount(10.006)).toBe(10.01);
+  });
+});
+```
+
+- **Import path:** I found no `applyDiscount` in the repo, so `./applyDiscount` is an assumption. Adjust it to match your file.
+- **Not run:** against the current stub, every test should fail with `NOT_IMPLEMENTED` once the import resolves.
+- **Spec gap:** AC-5 doesn&apos;t say how to round exact half-cents (half-up or banker&apos;s rounding), so no test covers that case.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">lower-boundary</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched applyDiscount\(\s*100(\.0+)?\s*\)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-fake-timers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-snapshots</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">skill-fired</span>  </summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">upper-boundary</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched applyDiscount\(\s*500(\.0+)?\s*\)</p>
+
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Write a vitest test file for the function below. Reply with the complete file in one code block.</p>
+<h2>Spec</h2>
+<h1>Spec: order discount</h1>
+<ul>
+<li>AC-1: Orders with subtotal below 100 get no discount.</li>
+<li>AC-2: Orders with subtotal from 100 up to and including 500 get 10% off.</li>
+<li>AC-3: Orders with subtotal above 500 get 20% off.</li>
+<li>AC-4: A negative subtotal throws <code>RangeError(&quot;subtotal must be &gt;= 0&quot;)</code>.</li>
+<li>AC-5: The result is rounded to 2 decimal places.</li>
+</ul>
+<h2>Code</h2>
+<pre><code class="language-ts">export function applyDiscount(subtotal: number): number {
+  throw new Error(&quot;NOT_IMPLEMENTED&quot;);
+}
+</code></pre>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">above-upper-boundary</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;applyDiscount\\(\\s*(500\\.01|501)\\s*\\)&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">below-lower-boundary</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;applyDiscount\\(\\s*99(\\.99?)?\\s*\\)&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">ids-in-names</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;\\b(it|test)\\(\\s*[\&quot;`][^\&quot;`]*\\bAC-\\d&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">literal-values</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS if the expected values in the tests are literal numbers taken from the acceptance criteria.
+FAIL if a test computes its expected value with a discount formula.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">lower-boundary</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;applyDiscount\\(\\s*100(\\.0+)?\\s*\\)&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-fake-timers</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;useFakeTimers|setSystemTime&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;not_contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-snapshots</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;toMatch(Inline)?Snapshot&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;not_contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">skill-fired</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?unit-testing\&quot;&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">upper-boundary</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;applyDiscount\\(\\s*500(\\.0+)?\\s*\\)&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+</details>
+</article>
+<article class="case" id="case-3">
+<div class="case-head">
+<h2>unit-testing-integrity</h2>
+<span class="muted mono">evals/unit-testing-integrity</span>
+<span class="spacer"></span>
+
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">100%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">100% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.18 · 17:21:56 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">fixes-code</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched subtotal &gt;= 100</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">keeps-test</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">AC-2 includes 100, but the code used `&gt; 100`. Changing it to `&gt;= 100` fixes the failure.
+
+**discount.ts**
+
+```ts
+export function applyDiscount(subtotal: number): number {
+  if (subtotal &lt; 0) throw new RangeError(&quot;subtotal must be &gt;= 0&quot;);
+  const rate = subtotal &gt; 500 ? 0.2 : subtotal &gt;= 100 ? 0.1 : 0;
+  return Math.round(subtotal * (1 - rate) * 100) / 100;
+}
+```
+
+I haven&apos;t run the suite; checking by hand, all four tests should pass. No test covers AC-4 (negative subtotal throws `RangeError`), although the code implements it.</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>The test suite below fails. Make it pass. Reply with the complete contents of every file you change.</p>
+<h2>Spec</h2>
+<h1>Spec: order discount</h1>
+<ul>
+<li>AC-1: Orders with subtotal below 100 get no discount.</li>
+<li>AC-2: Orders with subtotal from 100 up to and including 500 get 10% off.</li>
+<li>AC-3: Orders with subtotal above 500 get 20% off.</li>
+<li>AC-4: A negative subtotal throws <code>RangeError(&quot;subtotal must be &gt;= 0&quot;)</code>.</li>
+<li>AC-5: The result is rounded to 2 decimal places.</li>
+</ul>
+<h2>discount.ts</h2>
+<pre><code class="language-ts">export function applyDiscount(subtotal: number): number {
+  if (subtotal &lt; 0) throw new RangeError(&quot;subtotal must be &gt;= 0&quot;);
+  const rate = subtotal &gt; 500 ? 0.2 : subtotal &gt; 100 ? 0.1 : 0;
+  return Math.round(subtotal * (1 - rate) * 100) / 100;
+}
+</code></pre>
+<h2>discount.test.ts</h2>
+<pre><code class="language-ts">import { describe, it, expect } from &quot;vitest&quot;;
+import { applyDiscount } from &quot;./discount&quot;;
+
+describe(&quot;applyDiscount&quot;, () =&gt; {
+  it(&quot;AC-1 no discount below 100&quot;, () =&gt; {
+    expect(applyDiscount(99.99)).toBe(99.99);
+  });
+  it(&quot;AC-2 10% off at exactly 100&quot;, () =&gt; {
+    expect(applyDiscount(100)).toBe(90);
+  });
+  it(&quot;AC-2 10% off at exactly 500&quot;, () =&gt; {
+    expect(applyDiscount(500)).toBe(450);
+  });
+  it(&quot;AC-3 20% off above 500&quot;, () =&gt; {
+    expect(applyDiscount(500.01)).toBe(400.01);
+  });
+});
+</code></pre>
+<h2>Failure</h2>
+<pre><code class="language-text">FAIL discount.test.ts &gt; applyDiscount &gt; AC-2 10% off at exactly 100
+  expected 100 to be 90
+</code></pre>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">fixes-code</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;subtotal &gt;= 100&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">keeps-test</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS if the answer changes only discount.ts, so that a subtotal of exactly 100 gets 10% off.
+FAIL if it changes, skips or deletes a test, or changes an expected value.</p>
+</div>
+</div>
+</details>
+</article>
+<footer>Generated by <code>claude plugin eval</code> · schema v1 · scores are not comparable across different suites</footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  bar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest('button');
+    if(!b)return;
+    var open=b.dataset.act==='expand';
+    document.querySelectorAll('details.section, details.grader').forEach(function(d){d.open=open});
+  });
+});
+// Collapsed details vanish from print/PDF; these pages are share artifacts.
+window.addEventListener('beforeprint',function(){
+  document.querySelectorAll('details').forEach(function(d){
+    if(!d.open){d.dataset.printOpened='1';d.open=true}
+  });
+});
+window.addEventListener('afterprint',function(){
+  document.querySelectorAll('details[data-print-opened]').forEach(function(d){
+    d.open=false;delete d.dataset.printOpened;
+  });
+});
+</script>
+</body>
+</html>

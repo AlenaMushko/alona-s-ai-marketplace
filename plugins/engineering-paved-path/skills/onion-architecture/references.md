@@ -71,14 +71,3 @@ is community practice: no official "onion for Fastify/Drizzle" document exists.
 | [dependency-cruiser: rules reference](https://raw.githubusercontent.com/sverweij/dependency-cruiser/HEAD/doc/rules-reference.md) (primary) | `forbidden` rules, `path`/`pathNot`, group matching (`$1`), `dependencyTypesNot`, `circular` (templates/) |
 | [Validate dependencies according to Clean Architecture](https://medium.com/better-programming/validate-dependencies-according-to-clean-architecture-743077ea084c) (community) | Layer rules expressed as dependency-cruiser config (§13) |
 | [Atomic Object: Restrict imports with dependency-cruiser](https://spin.atomicobject.com/dependency-cruiser-imports/) (community) | Practical forbidden-import rules and CI validation (§13) |
-
-## 8. DevDigest sources (project)
-
-| Source | Used for |
-|---|---|
-| `server/AGENTS.md` | Module layout, Zod type provider convention, static module registry, `*.it.test.ts` rule |
-| Root `AGENTS.md` | Two copies of the Zod contracts; reviewer-core consumed as source |
-| `server/src/platform/container.ts` | Composition root, `ContainerOverrides` for tests |
-| `server/src/modules/pulls/status.ts` | Existing example of a pure domain file |
-| `reviewer-core/package.json` description | The engine is pure; its only side effect is an injected `LLMProvider` |
-| Ad-hoc run of `templates/dependency-cruiser.example.cjs` (2026-11-25) | The legacy-violation list in §14 |

@@ -145,9 +145,3 @@ write-ups (useful for nuance, weaker as authority).
 | [web.dev — Web Vitals](https://web.dev/articles/vitals) | Primary | Metric definitions and thresholds |
 | [schema.org](https://schema.org/) | Primary | Structured data vocabulary |
 | [FocusReactive — Next.js App Router SEO overview](https://focusreactive.com/next-js-app-router-seo-overview/) | Community | App Router SEO walkthrough |
-
-## Project-local sources (DevDigest)
-
-- [client/AGENTS.md](../../../client/AGENTS.md) — thin routes, `_components/<Name>/`, hooks only in `src/lib/hooks`, UI only from `@devdigest/ui`, strings in `messages/`
-- [client/src/vendor/ui/README.md](../../../client/src/vendor/ui/README.md) — design system rules
-- Example of the component folder anatomy: [AgentCard/](../../../client/src/app/agents/_components/AgentCard/)

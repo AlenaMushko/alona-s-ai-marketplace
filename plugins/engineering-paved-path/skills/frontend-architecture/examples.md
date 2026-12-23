@@ -1,6 +1,8 @@
 # Examples — frontend-architecture
 
 Good and bad patterns for [SKILL.md](SKILL.md). Sources: [references.md](references.md).
+`@acme/*` stands for the project's own packages. Examples 1 to 9 use route folders with a private
+`_components/`; example 10 uses the `features/` layout.
 
 ## 1. Thin route → colocated view
 
@@ -33,7 +35,7 @@ export const PAGE_SIZE = 20;
 
 ```ts
 // ✅ _components/AgentsListView/helpers.ts — pure, testable without React
-import type { Agent } from "@devdigest/shared";
+import type { Agent } from "@acme/contracts";
 
 export function filterAgentsByName(agents: Agent[], query: string): Agent[] {
   const normalized = query.trim().toLowerCase();
@@ -140,15 +142,15 @@ import { modelColor } from "../../../agents/_components/AgentCard/helpers";
 import { s } from "./styles";
 import { useDeleteAgent } from "../../../../lib/hooks/agents";
 import React from "react";
-import { Badge } from "@devdigest/ui/layers/badge";
+import { Badge } from "@acme/ui/layers/badge";
 ```
 
 ```ts
 // ✅ framework → third-party → aliases → relative; types separate; public APIs only
 import { useTranslations } from "next-intl";
 
-import { Badge } from "@devdigest/ui";
-import type { Agent } from "@devdigest/shared";
+import { Badge } from "@acme/ui";
+import type { Agent } from "@acme/contracts";
 import { useDeleteAgent } from "@/lib/hooks/agents";
 
 import { modelColor } from "./helpers";
@@ -419,8 +421,8 @@ queryClient.invalidateQueries({ queryKey: ["pulls", repoId, pullNumber] });
 // ✅ app/layout.tsx — root defaults
 export const metadata: Metadata = {
   metadataBase: new URL("https://example.com"),
-  title: { default: "DevDigest", template: "%s · DevDigest" },
-  description: "Local-first AI pull-request review.",
+  title: { default: "Acme", template: "%s · Acme" },
+  description: "Project tracking for small teams.",
 };
 ```
 

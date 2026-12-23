@@ -1,18 +1,19 @@
 ---
 name: frontend-architecture
-description: "Frontend (React + Next.js App Router) architecture and clean-code conventions: where files live (components, hooks, constants, helpers/utils, types, styles), component folder anatomy, separating business logic from UI, server/client boundaries, naming, single-responsibility functions, import rules (aliases, barrels, boundaries), re-render hygiene (minimal useState/useEffect, few side effects), caching and memoization discipline (server first, TanStack Query cache, memo only when measured), and SEO (Metadata API, robots/sitemap, JSON-LD, semantic HTML). Use when creating or moving files in a frontend, adding a component/page/hook, deciding 'where should this go', adding state/effects/useMemo, adding or reviewing a page's SEO, reviewing code organization, refactoring a large component, or fixing messy imports. Complements react-best-practices (hooks catalog) and next-best-practices (Next.js API details)."
+description: "Frontend (React + Next.js App Router) architecture and clean-code conventions: where files live (components, hooks, constants, helpers/utils, types, styles), component folder anatomy, separating business logic from UI, server/client boundaries, naming, single-responsibility functions, import rules (aliases, barrels, boundaries), re-render hygiene (minimal useState/useEffect, few side effects), caching and memoization discipline (server first, TanStack Query cache, memo only when measured), and SEO (Metadata API, robots/sitemap, JSON-LD, semantic HTML). Use when creating or moving files in a frontend, adding a component/page/hook, deciding 'where should this go', adding state/effects/useMemo, adding or reviewing a page's SEO, reviewing code organization, refactoring a large component, or fixing messy imports. Complements react-best-practices (hooks catalog), which it does not repeat."
 ---
 
 # Frontend Architecture & Clean Code
 
 How to organize a React / Next.js codebase so a newcomer (human or agent) can guess
 where any file lives, renders as little as necessary, and is indexable. For the
-full hooks catalog see `react-best-practices`. For Next.js API details (images, fonts,
-bundling) see `next-best-practices`.
+full hooks catalog see `react-best-practices`. For Next.js API details (async request APIs,
+route handlers, images, fonts, bundling) read the documentation of the installed Next.js version.
 Every rule is sourced in [references.md](references.md). Good/bad code is in [examples.md](examples.md).
 
-**Project overrides win.** If the package has an `AGENTS.md` (e.g. `client/AGENTS.md`), its
-conventions override this skill. The DevDigest specifics are in §13.
+**Project overrides win.** If the project or package has an `AGENTS.md`, a `CLAUDE.md` or architecture docs,
+their conventions override this skill. If it already uses another consistent layout, map it with §13 and
+keep it. The Next.js sections (§6, §12) apply only when the project uses Next.js.
 
 Severity: **MUST** = breaks architecture or causes bugs · **SHOULD** = default, deviate with a reason · **AVOID** = a smell.
 
@@ -179,7 +180,7 @@ View (JSX)  →  Hook (state, effects, orchestration)  →  Domain helpers (pure
 - **MUST** pass only serializable props across the boundary (no functions, class instances or Dates expected as Date).
 - **SHOULD** wrap third-party client-only widgets in your own small `'use client'` component.
 - **SHOULD** keep providers (`QueryClientProvider`, theme) in one client `providers.tsx` mounted from the root layout.
-- If the app is a **client-heavy studio** (data via TanStack Query, like DevDigest), say so in the package docs. Then most views are `'use client'` and the rule becomes: keep routes thin and logic in hooks.
+- If the app is a **client-heavy studio** (data via TanStack Query), say so in the package docs. Then most views are `'use client'` and the rule becomes: keep routes thin and logic in hooks.
 
 ## 7. Naming
 
@@ -222,7 +223,7 @@ From *clean-code-javascript* (Ryan McDermott, after Robert C. Martin):
 - **SHOULD** keep a stable order, enforced by `import/order` when available:
   1. `react`, framework (`next/*`)
   2. third-party packages
-  3. internal aliases (`@devdigest/*`, `@/…`)
+  3. internal aliases (`@acme/*`, `@/…`)
   4. relative (`./`)
   5. `import type …` grouped or inline with `type`
 - **SHOULD** use `import type` for type-only imports.
@@ -248,7 +249,7 @@ Every `setState` re-renders that component **and its whole subtree**. Treat each
 **Effects** are an escape hatch for syncing with **external systems** only (DOM APIs, subscriptions, sockets, non-React widgets) (react.dev, *You Might Not Need an Effect*).
 - **MUST NOT** use `useEffect` to derive data → compute in render.
 - **MUST NOT** use `useEffect` to react to user actions → do it in the event handler.
-- **MUST NOT** use `useEffect` to fetch data → query hook (`lib/hooks/*`) or a Server Component.
+- **MUST NOT** use `useEffect` to fetch data → query hook (the feature's `api/`) or a Server Component.
 - **MUST NOT** use `useEffect` to reset state when a prop changes → give the component a `key`.
 - **MUST NOT** chain effects that set state that triggers other effects → compute it all in one handler.
 - **MUST** give each remaining effect **one** sync concern, a cleanup (unsubscribe, abort, clear timer) and honest dependencies.
@@ -306,33 +307,27 @@ Source of truth: the Next.js Metadata docs and Google Search Central.
 - **MUST** have exactly one `<h1>` per page and a logical `h2`→`h3` hierarchy.
 - **MUST** navigate with `<Link href>` / `<a href>`, not `onClick={() => router.push()}`, because crawlers follow `href`.
 - **MUST** use `next/image` with a meaningful `alt` for images. Use landmarks (`<main>`, `<nav>`, `<article>`).
-- **SHOULD** watch Core Web Vitals (LCP, CLS, INP), which affect ranking: `next/image` with `sizes`, `next/font`, no layout shift. Details are in `next-best-practices`.
+- **SHOULD** watch Core Web Vitals (LCP, CLS, INP), which affect ranking: `next/image` with `sizes`, `next/font`, no layout shift.
 
-## 13. DevDigest client specifics (`client/`)
+## 13. Mapping this skill to an existing project
 
-Read `client/AGENTS.md` first.
+Most projects already follow §2 in their own form. Find the equivalents before adding a file, and
+write new code in the existing layout. Moving files to match §2 is a separate task.
 
-DevDigest already follows §2 in its own form, so nothing has to be moved. Map the
-terms like this and keep writing code in the existing layout:
-
-| §2 term | DevDigest client |
+| §2 term | Common equivalents |
 |---|---|
-| pages layer (`app/`) | `src/app/**/page.tsx`: thin **server** files (`generateMetadata` + one client view) |
-| feature module | a route folder: `src/app/<route>/_components/<Name>/` (views, components, helpers, constants, tests) |
-| feature data access (`api/`) | `src/lib/hooks/<domain>.ts` over `src/lib/api.ts`, keys from `src/lib/hooks/keys.ts` |
-| shared UI | `src/vendor/ui/` (`@devdigest/ui`) and `src/components/` (app shell, diff viewer, …) |
-| shared lib | `src/lib/<topic>.ts` (`format.ts`, `github-urls.ts`, …) |
+| pages layer (`app/`) | route files of another router (`routes/`, a React Router config), kept just as thin |
+| feature module | a route folder with a private `_components/`, `modules/<domain>/`, `src/<domain>/` |
+| feature data access (`api/`) | `hooks/<domain>.ts` or `queries/<domain>.ts` over one API client, with keys in one file |
+| shared UI | a design-system package or `components/ui/` |
+| shared lib | `lib/<topic>.ts` |
 
-Rules:
-- Routes: `page.tsx` is a server component that exports `generateMetadata` (title from `messages/en/meta.json`) and renders one `_components/<Name>View`. The root `layout.tsx` adds the `%s · DevDigest` template and `noindex`. `app/error.tsx` and `app/not-found.tsx` are the boundaries.
-- Components: `_components/<Name>/` with `Name.tsx`, `index.ts`, and only the `constants.ts` / `helpers.ts` / `styles.ts` it needs, plus `Name.test.tsx` (see `app/agents/_components/AgentCard/`).
-- Data: only via hooks in `src/lib/hooks/<domain>.ts`. Query keys only from `queryKeys` in `keys.ts`. Import hooks from the domain file (`@/lib/hooks/agents`), not the `lib/hooks/index.ts` barrel.
-- UI primitives: only from `@devdigest/ui`. Contracts and types: from `@devdigest/shared`.
-- Colors: CSS variables only. Text: `messages/<locale>/*.json` via `next-intl`.
-- Imports: `@/*` → `src/*`. ESLint (`pnpm lint`) rejects `../../../` chains and deep `@devdigest/ui/*` imports.
-- Caching: the global defaults in `src/lib/providers.tsx` are `staleTime: 30_000` and `refetchOnWindowFocus: false`. Override per hook when a domain needs it (e.g. `agents.ts` uses 5 min). Don't add local copies of query data.
-- React Compiler is **not** enabled, so §11's manual memo rules apply.
-- SEO: every screen is private workspace data (`noindex`). If a public page is ever added (landing, docs), it gets the full §12.
+Before writing code, look up in the project:
+- how data is fetched and where query keys live, and the default cache settings;
+- which UI primitives, design tokens and i18n mechanism exist. Use them; don't add a second one;
+- which import rules the linter enforces;
+- whether React Compiler is enabled (it decides whether §11's manual memo rules apply);
+- whether the screens are public. Private screens need `noindex`; public ones get the full §12.
 
 ## 14. Review checklist
 

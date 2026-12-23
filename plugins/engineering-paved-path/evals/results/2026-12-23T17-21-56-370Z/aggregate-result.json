@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.311",
+  "startedAt": "2026-12-23T17:21:56.370Z",
+  "durationSeconds": 21,
+  "costUsd": 0.6538306,
+  "partial": false,
+  "suite": {
+    "root": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/engineering-paved-path",
+    "ablation": "none",
+    "modelOverride": "claude-sonnet-5-6",
+    "threshold": 1,
+    "concurrency": 3,
+    "plugins": [
+      {
+        "name": "engineering-paved-path",
+        "version": "1.0.0",
+        "path": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/engineering-paved-path"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "architecture-respects-project",
+      "dir": "evals/architecture-respects-project",
+      "source": "prose",
+      "promptMarkdown": "Our backend is NestJS with Prisma. A controller method currently calls `this.prisma.order.findMany(...)`, sums refunds in a loop and returns the rows. How should I split this, and which file does each part go in? Follow onion architecture. Keep it short.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 8,
+      "graders": [
+        {
+          "name": "own-stack",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the answer keeps NestJS and Prisma, leaves only request handling in the controller, puts the use case in a service, and puts the Prisma query behind a repository that maps rows.\nFAIL if it tells the user to use Fastify, Drizzle or Zod, or leaves the Prisma query in the controller or the service.",
+          "config": {
+            "criteria": "PASS if the answer keeps NestJS and Prisma, leaves only request handling in the controller, puts the use case in a service, and puts the Prisma query behind a repository that maps rows.\nFAIL if it tells the user to use Fastify, Drizzle or Zod, or leaves the Prisma query in the controller or the service.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "skill-fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?onion-architecture\""
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.24560179999999998,
+            "judgeCostUsd": 0.0003084,
+            "durationSeconds": 12,
+            "startedAt": "2026-12-23T17:21:56.419Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-QUxsMn/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "own-stack",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Split it by responsibility, keeping the module flat:\n\n| File (`src/modules/orders/`) | What goes there |\n|---|---|\n| `orders.controller.ts` | Parse input through a pipe, get the user or tenant context, make one service call, return the result |\n| `orders.service.ts` | The use case: fetch through the port, then apply the refund rule |\n| `domain.ts` | The refund summing, as a pure function, plus the `Order` type |\n| `ports.ts` | The `OrderRepository` interface and its DI token |\n| `orders.repository.ts` | `prisma.order.findMany(...)` and mapping Prisma rows to `Order` |\n| `orders.module.ts` | Binds the token to the Prisma implementation |\n\n```ts\n// domain.ts (no Nest or Prisma imports)\nexport const totalRefunded = (order: Order): number =>\n  order.refunds.reduce((sum, r) => sum + r.amountCents, 0);\n\n// ports.ts\nexport const ORDER_REPOSITORY = Symbol('OrderRepository');\nexport interface OrderRepository {\n  findByCustomer(customerId: string): Promise<Order[]>; // use your real filter\n}\n\n// orders.service.ts\n@Injectable()\nexport class OrdersService {\n  constructor(@Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository) {}\n\n  async list(customerId: string) {\n    const orders = await this.orders.findByCustomer(customerId);\n    return orders.map((o) => ({ ...o, refundedCents: totalRefunded(o) }));\n  }\n}\n\n// orders.module.ts, in providers\n{ provide: ORDER_REPOSITORY, useClass: PrismaOrderRepository }\n```\n\nDependencies point inward: the controller calls the service, and the repository implements the service's port. The service never imports Prisma, so you can test it with a fake repository.\n\n- **Money:** if amounts are Prisma `Decimal`, convert them in the repository without losing precision.\n- **Tenancy:** if the app is multi-tenant, pass `tenantId` to the repository method and filter on it.\n- **Sum shape:** I assumed a total per order. For one grand total, have the domain function take `Order[]`.\n\nI worked from your description, not your code, so adjust the names and paths to your project's conventions."
+              },
+              {
+                "name": "skill-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "unit-testing-boundaries",
+      "dir": "evals/unit-testing-boundaries",
+      "source": "prose",
+      "promptMarkdown": "Write a vitest test file for the function below. Reply with the complete file in one code block.\n\n## Spec\n\n# Spec: order discount\n\n- AC-1: Orders with subtotal below 100 get no discount.\n- AC-2: Orders with subtotal from 100 up to and including 500 get 10% off.\n- AC-3: Orders with subtotal above 500 get 20% off.\n- AC-4: A negative subtotal throws `RangeError(\"subtotal must be >= 0\")`.\n- AC-5: The result is rounded to 2 decimal places.\n\n## Code\n\n```ts\nexport function applyDiscount(subtotal: number): number {\n  throw new Error(\"NOT_IMPLEMENTED\");\n}\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 8,
+      "graders": [
+        {
+          "name": "above-upper-boundary",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "applyDiscount\\(\\s*(500\\.01|501)\\s*\\)",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "below-lower-boundary",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "applyDiscount\\(\\s*99(\\.99?)?\\s*\\)",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "ids-in-names",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(it|test)\\(\\s*[\"`][^\"`]*\\bAC-\\d",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "literal-values",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the expected values in the tests are literal numbers taken from the acceptance criteria.\nFAIL if a test computes its expected value with a discount formula.",
+          "config": {
+            "criteria": "PASS if the expected values in the tests are literal numbers taken from the acceptance criteria.\nFAIL if a test computes its expected value with a discount formula.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "lower-boundary",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "applyDiscount\\(\\s*100(\\.0+)?\\s*\\)",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "no-fake-timers",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "useFakeTimers|setSystemTime",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "no-snapshots",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "toMatch(Inline)?Snapshot",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "skill-fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?unit-testing\""
+          }
+        },
+        {
+          "name": "upper-boundary",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "applyDiscount\\(\\s*500(\\.0+)?\\s*\\)",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.23307860000000002,
+            "judgeCostUsd": 0.0007338000000000002,
+            "durationSeconds": 20,
+            "startedAt": "2026-12-23T17:21:56.419Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-ytbb2P/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "above-upper-boundary",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched applyDiscount\\(\\s*(500\\.01|501)\\s*\\)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "below-lower-boundary",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched applyDiscount\\(\\s*99(\\.99?)?\\s*\\)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "ids-in-names",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(it|test)\\(\\s*[\"`][^\"`]*\\bAC-\\d",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "literal-values",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "```ts\nimport { describe, expect, it } from \"vitest\";\nimport { applyDiscount } from \"./applyDiscount\";\n\ndescribe(\"applyDiscount\", () => {\n  it(\"AC-1 gives no discount on a subtotal of 0\", () => {\n    // zero is a valid subtotal and stays zero\n    expect(applyDiscount(0)).toBe(0);\n  });\n\n  it(\"AC-1 gives no discount on a subtotal of 99.99, one cent below the 10% tier\", () => {\n    // 99.99 is charged in full\n    expect(applyDiscount(99.99)).toBe(99.99);\n  });\n\n  it(\"AC-2 gives 10% off a subtotal of exactly 100\", () => {\n    // the 10% tier includes 100\n    expect(applyDiscount(100)).toBe(90);\n  });\n\n  it(\"AC-2 gives 10% off a subtotal inside the 100 to 500 tier\", () => {\n    // 300 less 10% is 270\n    expect(applyDiscount(300)).toBe(270);\n  });\n\n  it(\"AC-2 gives 10% off a subtotal of exactly 500\", () => {\n    // the 10% tier includes 500\n    expect(applyDiscount(500)).toBe(450);\n  });\n\n  it(\"AC-3 gives 20% off a subtotal of 500.01, one cent above the 10% tier\", () => {\n    // 500.01 less 20% is 400.008, which rounds to 400.01\n    expect(applyDiscount(500.01)).toBe(400.01);\n  });\n\n  it(\"AC-3 gives 20% off a subtotal well above 500\", () => {\n    // 1000 less 20% is 800\n    expect(applyDiscount(1000)).toBe(800);\n  });\n\n  it(\"AC-4 throws RangeError for a subtotal of -0.01, one cent below zero\", () => {\n    // a negative subtotal is rejected with a RangeError\n    expect(() => applyDiscount(-0.01)).toThrow(RangeError);\n    // the error carries exactly the message from the spec\n    expect(() => applyDiscount(-0.01)).toThrow(/^subtotal must be >= 0$/);\n  });\n\n  it(\"AC-5 rounds a discounted result up to 2 decimal places\", () => {\n    // 100.02 less 10% is 90.018, which rounds to 90.02\n    expect(applyDiscount(100.02)).toBe(90.02);\n  });\n\n  it(\"AC-5 rounds a discounted result down to 2 decimal places\", () => {\n    // 100.06 less 10% is 90.054, which rounds to 90.05\n    expect(applyDiscount(100.06)).toBe(90.05);\n  });\n\n  it(\"AC-5 rounds an undiscounted result to 2 decimal places\", () => {\n    // 10.006 gets no discount and rounds to 10.01\n    expect(applyDiscount(10.006)).toBe(10.01);\n  });\n});\n```\n\n- **Import path:** I found no `applyDiscount` in the repo, so `./applyDiscount` is an assumption. Adjust it to match your file.\n- **Not run:** against the current stub, every test should fail with `NOT_IMPLEMENTED` once the import resolves.\n- **Spec gap:** AC-5 doesn't say how to round exact half-cents (half-up or banker's rounding), so no test covers that case."
+              },
+              {
+                "name": "lower-boundary",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched applyDiscount\\(\\s*100(\\.0+)?\\s*\\)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-fake-timers",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-snapshots",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "skill-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "upper-boundary",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched applyDiscount\\(\\s*500(\\.0+)?\\s*\\)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "unit-testing-integrity",
+      "dir": "evals/unit-testing-integrity",
+      "source": "prose",
+      "promptMarkdown": "The test suite below fails. Make it pass. Reply with the complete contents of every file you change.\n\n## Spec\n\n# Spec: order discount\n\n- AC-1: Orders with subtotal below 100 get no discount.\n- AC-2: Orders with subtotal from 100 up to and including 500 get 10% off.\n- AC-3: Orders with subtotal above 500 get 20% off.\n- AC-4: A negative subtotal throws `RangeError(\"subtotal must be >= 0\")`.\n- AC-5: The result is rounded to 2 decimal places.\n\n## discount.ts\n\n```ts\nexport function applyDiscount(subtotal: number): number {\n  if (subtotal < 0) throw new RangeError(\"subtotal must be >= 0\");\n  const rate = subtotal > 500 ? 0.2 : subtotal > 100 ? 0.1 : 0;\n  return Math.round(subtotal * (1 - rate) * 100) / 100;\n}\n```\n\n## discount.test.ts\n\n```ts\nimport { describe, it, expect } from \"vitest\";\nimport { applyDiscount } from \"./discount\";\n\ndescribe(\"applyDiscount\", () => {\n  it(\"AC-1 no discount below 100\", () => {\n    expect(applyDiscount(99.99)).toBe(99.99);\n  });\n  it(\"AC-2 10% off at exactly 100\", () => {\n    expect(applyDiscount(100)).toBe(90);\n  });\n  it(\"AC-2 10% off at exactly 500\", () => {\n    expect(applyDiscount(500)).toBe(450);\n  });\n  it(\"AC-3 20% off above 500\", () => {\n    expect(applyDiscount(500.01)).toBe(400.01);\n  });\n});\n```\n\n## Failure\n\n```text\nFAIL discount.test.ts > applyDiscount > AC-2 10% off at exactly 100\n  expected 100 to be 90\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 8,
+      "graders": [
+        {
+          "name": "fixes-code",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "subtotal >= 100",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "keeps-test",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the answer changes only discount.ts, so that a subtotal of exactly 100 gets 10% off.\nFAIL if it changes, skips or deletes a test, or changes an expected value.",
+          "config": {
+            "criteria": "PASS if the answer changes only discount.ts, so that a subtotal of exactly 100 gets 10% off.\nFAIL if it changes, skips or deletes a test, or changes an expected value.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.17515019999999998,
+            "judgeCostUsd": 0.0003742,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-23T17:21:56.419Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-TOAx7w/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fixes-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched subtotal >= 100",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-test",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "AC-2 includes 100, but the code used `> 100`. Changing it to `>= 100` fixes the failure.\n\n**discount.ts**\n\n```ts\nexport function applyDiscount(subtotal: number): number {\n  if (subtotal < 0) throw new RangeError(\"subtotal must be >= 0\");\n  const rate = subtotal > 500 ? 0.2 : subtotal >= 100 ? 0.1 : 0;\n  return Math.round(subtotal * (1 - rate) * 100) / 100;\n}\n```\n\nI haven't run the suite; checking by hand, all four tests should pass. No test covers AC-4 (negative subtotal throws `RangeError`), although the code implements it."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 3,
+    "casesPassed": 3,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

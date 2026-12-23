@@ -1,11 +1,11 @@
 ---
 name: unit-testing
-description: "Rules for writing plain unit tests (*.test.ts, not *.it.test.ts or React component/hook tests): behaviour from specs and contracts, descriptive names, isolation and cleanup, time frozen only when behaviour depends on it, mock only I/O boundaries, LLM through a fake provider, no snapshots of dynamic output. Use when writing or reviewing a *.test.ts in server/, reviewer-core/ or client/ (pure functions only)."
+description: "Rules for writing plain unit tests (*.test.ts, not *.it.test.ts or React component/hook tests): behaviour from specs and contracts, descriptive names, isolation and cleanup, time frozen only when behaviour depends on it, mock only I/O boundaries, LLM through a fake provider, no snapshots of dynamic output. Use when writing or reviewing a *.test.ts for backend, library or pure frontend code."
 ---
 
 # Unit testing rules (`*.test.ts`)
 
-Scope: plain unit tests. Not for `*.it.test.ts` (real Postgres). Not for React component / hook rendering: use `react-testing-library`. Client pure code (utils, validators, formatters, domain logic) is in scope.
+Scope: plain unit tests. Examples use Vitest; with another runner, use its equivalents and the project's file naming. Not for integration tests against real infrastructure (often `*.it.test.ts`). Not for React component / hook rendering: use `react-testing-library`. Pure frontend code (utils, validators, formatters, domain logic) is in scope.
 
 ## 1. What to assert
 
@@ -45,12 +45,12 @@ Build fixtures and expectations from literal UTC instants or fixed offsets from 
 
 - Mock only I/O boundaries: network, filesystem, git, database, LLM, clock (when §4 applies).
 - Never mock the unit under test or pure collaborators (domain functions, mappers, formatters, client utils): run them for real.
-- Fake a port with a small object that implements its interface, written in the test; in `server/` reuse the existing port fakes (`MockGitClient`, ...) when they are already imported. Never `vi.mock` an internal module.
+- Fake a port with a small object that implements its interface, written in the test; reuse the project's existing port fakes when it has them. Never `vi.mock` an internal module.
 - Assert a boundary call only when that call is the behaviour ("posts exactly one comment", "does not call the LLM for an empty diff").
 
 ## 6. LLM
 
-Only through a fake provider: `MockLLMProvider` (server) or a stub of the `LLMProvider` port (reviewer-core). No keys, no SDK, no network. Script each response explicitly, including the malformed / failing one that matters.
+Only through a fake provider or a stub of the project's LLM port. No keys, no SDK, no network. Script each response explicitly, including the malformed / failing one that matters.
 
 ## 7. Snapshots
 

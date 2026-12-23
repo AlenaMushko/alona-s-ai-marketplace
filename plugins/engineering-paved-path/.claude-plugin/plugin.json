@@ -1,0 +1,10 @@
+{
+  "name": "engineering-paved-path",
+  "version": "1.0.0",
+  "description": "Twelve engineering skills for TypeScript projects: architecture, React, Fastify, PostgreSQL, Drizzle, Zod, testing, security and diagrams",
+  "author": {
+    "name": "Alona Myshko"
+  },
+  "license": "MIT",
+  "keywords": ["architecture", "react", "fastify", "postgresql", "drizzle", "zod", "typescript", "testing", "security", "mermaid"]
+}

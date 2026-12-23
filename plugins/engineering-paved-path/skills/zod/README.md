@@ -1,6 +1,6 @@
 # Zod Best Practices Skill
 
-A comprehensive guide for using Zod effectively in TypeScript applications. This skill provides 42 rules across 8 categories, organized by impact to help AI agents and developers write better validation code.
+A comprehensive guide for using Zod effectively in TypeScript applications. This skill provides 43 rules across 8 categories, organized by impact to help AI agents and developers write better validation code.
 
 ## Overview
 
@@ -22,7 +22,7 @@ Zod is a TypeScript-first schema declaration and validation library. This skill 
 The skill is automatically loaded when working with Zod code. Reference specific rules:
 
 ```
-See rules/parse-use-safeparse.md for safeParse best practices
+See references/parse-use-safeparse.md for safeParse best practices
 ```
 
 ### For Developers
@@ -35,19 +35,8 @@ Read `SKILL.md` for a quick reference, or `AGENTS.md` for the full compiled guid
 zod/
 ├── SKILL.md          # Quick reference with rule index
 ├── AGENTS.md         # Full compiled guide (all rules)
-├── metadata.json     # Version, categories, references
 ├── README.md         # This file
-└── rules/
-    ├── _sections.md  # Category definitions
-    ├── _template.md  # Rule template
-    ├── schema-*.md   # Schema definition rules
-    ├── parse-*.md    # Parsing rules
-    ├── type-*.md     # Type inference rules
-    ├── error-*.md    # Error handling rules
-    ├── object-*.md   # Object schema rules
-    ├── compose-*.md  # Composition rules
-    ├── refine-*.md   # Refinement rules
-    └── perf-*.md     # Performance rules
+└── references/       # One file per rule, grouped by prefix (schema-, parse-, type-, ...)
 ```
 
 ## Rule Categories
