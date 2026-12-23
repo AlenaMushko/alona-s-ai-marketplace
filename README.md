@@ -1,0 +1,37 @@
+# alona-s-ai-marketplace
+
+A public marketplace of Claude Code plugins.
+
+**There are no plugins yet.** The repository infrastructure comes first.
+
+## Install
+
+```bash
+claude plugin marketplace add AlenaMushko/alona-s-ai-marketplace
+claude plugin install <plugin>@alona-s-ai-marketplace
+```
+
+Plugins run with your user permissions. Read a plugin's README, hooks and MCP configuration before installing it.
+
+## Updates
+
+Auto-update is off by default for third-party marketplaces, and this repository does not change your settings.
+
+**Turn on auto-update (optional):** run `/plugin`, open the **Marketplaces** tab, select `alona-s-ai-marketplace` and enable auto-update.
+
+**Update manually:**
+
+- One plugin: `claude plugin update <plugin>@alona-s-ai-marketplace`, or **Update now** on the **Installed** tab of `/plugin`.
+- All installed plugins from this marketplace: **Marketplaces** tab, **Update marketplace**.
+
+`claude plugin marketplace update alona-s-ai-marketplace` refreshes the catalogue only; it does not update installed plugins.
+
+After an update, run `/reload-plugins` or start a new session.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## Licence
+
+[MIT](LICENSE). The root licence covers this repository unless a directory has its own. Each plugin ships its own `LICENSE`, because installation copies only the plugin directory.
