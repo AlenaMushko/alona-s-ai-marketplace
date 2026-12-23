@@ -20,12 +20,10 @@ for (let i = 0; i < 45; i++) {
   addPlugin(r, name, '1.0.0', { description: `Tool number ${i} for everyday work`, author: { name: authors[i % 3] }, keywords: [keywords[i % 3], i % 2 ? 'odd' : 'even'] });
   r.json('.claude-plugin/marketplace.json', mkt(names.map((n) => entry(n)))).commit(`2026-01-${String(1 + (i % 28)).padStart(2, '0')}T09:00:00Z`);
 }
-// One richer plugin with every component type.
+// One richer plugin with a skill, an agent and an MCP server (the mock catalogue has no hooks and no commands).
 addPlugin(r, 'code-review', '1.2.0', { description: 'Reviews code changes for bugs and style problems.', author: { name: 'Alice' }, keywords: ['review', 'quality'] });
 r.write('plugins/code-review/README.md', '# Code review\n\nAutomated pull request feedback.\n')
   .write('plugins/code-review/agents/reviewer.md', '---\nname: reviewer\ndescription: Critiques patches\nmodel: sonnet\ntools: Read, Grep\n---\nYou review patches.\n')
-  .write('plugins/code-review/commands/review-now.md', '---\ndescription: Review the current diff\n---\nReview now.\n')
-  .json('plugins/code-review/hooks/hooks.json', { hooks: { PostToolUse: [{ matcher: 'Write', hooks: [{ type: 'command', command: 'echo checked' }] }] } })
   .json('plugins/code-review/.mcp.json', { mcpServers: { lint: { command: 'node', args: ['lint.js'], env: { TOKEN: 'x' } } } });
 names.push('code-review');
 r.json('.claude-plugin/marketplace.json', mkt(names.map((n) => entry(n)))).commit('2026-02-10T09:00:00Z');

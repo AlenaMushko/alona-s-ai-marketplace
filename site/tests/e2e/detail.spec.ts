@@ -15,7 +15,7 @@ test.describe('plugin-detail: view, deep links, focus and title (AC-1, AC-13, AC
     await expect(page.getByRole('heading', { name: 'README' })).toBeVisible();
     await expect(page.getByText('Automated pull request feedback.')).toBeVisible();
     const components = page.locator('section[aria-labelledby="components-h"]');
-    for (const g of ['Skills', 'Agents', 'Commands', 'Hooks', 'MCP servers']) await expect(components.getByRole('heading', { level: 3, name: g, exact: true })).toBeVisible();
+    for (const g of ['Skills', 'Agents', 'MCP servers']) await expect(components.getByRole('heading', { level: 3, name: g, exact: true })).toBeVisible();
     await expect(page.getByText('1. Add the marketplace')).toBeVisible();
     await page.getByRole('button', { name: 'Copy install command for code-review' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/plugin install code-review@mkt');
@@ -72,11 +72,9 @@ test.describe('plugin-detail: view, deep links, focus and title (AC-1, AC-13, AC
 });
 
 test.describe('plugin-detail: declared metadata (AC-10, AC-11, EC-5, EC-6)', () => {
-  test('shows hooks, MCP key names only, agent tools and the notice, with no forbidden words', async ({ page }) => {
+  test('shows MCP key names only, agent tools and the notice, with no forbidden words', async ({ page }) => {
     await page.goto('./#/plugin/code-review');
     const section = page.locator('section[aria-labelledby="declared-h"]');
-    await expect(section.getByText('echo checked')).toBeVisible();
-    await expect(section.getByText('Hook · PostToolUse · Write')).toBeVisible();
     await expect(section.getByText('MCP server · lint')).toBeVisible();
     await expect(section.getByRole('list', { name: 'Environment variables (names only)' })).toContainText('TOKEN');
     await expect(section.getByText('Read, Grep')).toBeVisible();
@@ -91,7 +89,7 @@ test.describe('plugin-detail: declared metadata (AC-10, AC-11, EC-5, EC-6)', () 
   test('a command over 500 characters is truncated with a source link', async ({ page }) => {
     await page.route('**/data/catalog.*.json', async (route) => {
       const res = await route.fetch(); const c = await res.json();
-      const p = c.plugins.find((x: Json) => x.name === 'code-review'); p.declared.hooks[0].command = 'x'.repeat(700); p.declared.notes = ['bin/ is present and is not indexed'];
+      const p = c.plugins.find((x: Json) => x.name === 'code-review'); p.declared.mcpServers[0].command = 'x'.repeat(700); p.declared.mcpServers[0].args = []; p.declared.notes = ['bin/ is present and is not indexed'];
       await route.fulfill({ response: res, json: c });
     });
     await page.goto('./#/plugin/code-review');
@@ -179,7 +177,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const page = await ctx.newPage();
     await page.goto('./#/plugin/code-review/agent/reviewer');
     await expect(page.getByRole('heading', { level: 4, name: 'reviewer' })).toBeFocused();
-    await page.getByText('review-now').first().click();
+    await page.getByText('lint', { exact: true }).first().click();
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(r.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
     await page.setViewportSize({ width: 320, height: 800 });

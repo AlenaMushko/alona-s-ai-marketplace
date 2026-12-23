@@ -63,6 +63,14 @@ test.describe('search-cards: home', () => {
 });
 
 test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
+  test('the mock catalogue has no hooks and no commands (counts are zero)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('./');
+    await ready(page);
+    await expect(page.locator('label.filter-row', { hasText: 'Hooks' }).locator('.filter-count')).toHaveText('0');
+    await expect(page.locator('label.filter-row', { hasText: 'Commands' }).locator('.filter-count')).toHaveText('0');
+  });
+
   test('Type is multiple choice: browsing starts with Plugins checked; All and several types can be selected; Clear all restores', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('./');
