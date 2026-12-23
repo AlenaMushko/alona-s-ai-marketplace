@@ -2,7 +2,7 @@
 Design ID: marketplace-website-design
 Spec: [`spec.md`](spec.md) (`marketplace-website`, status approved)
 Created: 2026-12-23
-Status: approved (2026-12-23), revision 6
+Status: approved (2026-12-23), revision 7
 Spec: revision 1 merged into [`spec.md`](spec.md); change record in [`spec-revision-1.md`](spec-revision-1.md)
 
 This document records the **approved Figma Make prototype** as the visual target for the UI/UX stage that the spec deferred (colours, typography, final component design). It describes what the prototype does; it does not propose an alternative design. Where the prototype and the spec disagree, the disagreement is listed in [Discrepancies and scope changes](#discrepancies-and-scope-changes) and nothing is resolved silently.
@@ -108,7 +108,7 @@ Shell (all views): skip link; **top bar** (demo only, see below); **header** (lo
 
 ### Filter sidebar
 `<aside aria-label="Catalogue filters">`, `--sidebar` background, radius 22. Below 1024 px: a 48 px "Filters" toggle button (`filter` icon, active-count chip, rotating chevron, `aria-expanded`, `aria-controls`) that shows or hides the panel. From 1024 px the panel is always open. Contents: heading "Filters" with a "Clear all" button (disabled when nothing is active), then three groups separated by dividers:
-- **Type**: radio group (visually hidden radios, whole row clickable): All, Plugins, Skills, Agents, Commands, Hooks, MCP, each with its icon (the selected row shows `check` instead) and a right-aligned count.
+- **Type**: checkbox group (whole row clickable, native checkboxes): Plugins, Skills, Agents, Commands, Hooks, MCP and, last, All (selects every type), each with a right-aligned count. Several types can be selected at once.
 - **Keywords**: checkbox list with counts.
 - **Authors**: checkbox list with counts.
 Counts are faceted (each group ignores its own selection). Selected rows use `--accent-soft`, semibold, `--accent-ink`.
@@ -209,13 +209,13 @@ To be added when the spec is applied (the prototype does not do these): `<html l
 | D8 | Browsing lists plugins; searching without an explicit Type covers every type; an explicit Type constrains; "Copy install" always targets the parent plugin | Prototype's mixed default list is not followed |
 | D9 | Missing states are completed in the same design system | See next section |
 
-Rule for D8 (`search-cards/AC-21`): until the visitor picks a Type, browsing lists plugins (control reads Plugins) and searching covers every type (control reads All). An explicit Type, including Plugins or All, constrains both. Per-type counts count every document. "Clear all" restores that initial state.
+Rule for D8 (`search-cards/AC-21`): until the visitor picks a Type, browsing lists plugins (Plugins reads checked) and searching covers every type (All reads checked). Selecting one or several types, including All, constrains both; unchecking the last one returns to the initial state. Per-type counts count every document. "Clear all" restores the initial state.
 
 ## Completed states (same design system)
 
 Only tokens, radii, type scale, icons and components already defined above are used. Nothing here introduces a new colour, radius or font.
 
-**Theme control** (approved 2026-12-23, replaces the three labelled buttons). One 44 px icon-only button in the header, between the logo and "Setup guide": a sun while the theme is Atlas (Light), a moon while it is Graphite (Dark); activating it switches to the other and stores `atlas` or `graphite`. Its accessible name states the action ("Switch to dark theme" or "Switch to light theme"). Nothing is stored at first, so the system preference decides and follows live changes (System). While a choice is stored, a second icon-only button (monitor icon, "Use the system theme") appears next to it and removes the key; it is absent in the default state, so the header stays uncluttered (`search-cards/AC-24`). The same-origin head script prevents a flash.
+**Theme control** (approved 2026-12-23). One 44 px icon-only button in the header, between the logo and "Setup guide": a sun while the theme is Atlas (Light), a moon while it is Graphite (Dark); it switches to the other. Its accessible name states the action ("Switch to dark theme" or "Switch to light theme"). Nothing is stored at first, so the system preference decides and follows live changes (System). Choosing the theme that equals the system preference removes the stored key, which is System again; there is no separate System control (`search-cards/AC-24`). The same-origin head script prevents a flash.
 
 **Filter panel.** The panel is always rendered beside the results from 1024 px, including the empty-catalogue state (controls disabled, counts zero). **Spacing.** The header and the hero are separated by 32 px, and the hero has 28 to 32 px of top padding. Both reuse the existing 4 px scale.
 
@@ -270,3 +270,7 @@ Not carried into production: the top-bar "Design preview" label and demo-state s
 2. **Contrast and responsive results** are implementation-stage checks, as agreed; none is computed yet.
 3. **Remote CI** on `main` (research Phase A, spec A-1) is still unconfirmed locally, and the dates depend on `check.mjs --require-base` running there (A-14).
 4. **Implementation start** stays blocked on A-1 and on the maintainer setting Pages source to GitHub Actions.
+
+**Hover, motion and selects** (approved 2026-12-23). Every interactive element has `cursor: pointer` (default cursor when disabled) and a 150 ms colour, border and background transition. Native selects use a custom chevron with 14 px right inset and 40 px of right padding. The mobile filter panel opens and closes with a 250 ms height and opacity transition (none under `prefers-reduced-motion`).
+
+Detail page refinements (approved 2026-12-23, from the Figma page): copy controls are one bordered box with the Copy button attached on the right; Plugin info is a two-column list (label left, value right); main panel titles are 24 px, side panel titles 20 px; group labels (Skills, Agents, Hooks) are 14 px sans muted text; component row icons take the type colour; the "Declared by this plugin" items are plain titled blocks ("Tools declared by the skill · <name>", "Hook · <event>", "MCP server · <name>", Prerequisites) without cards.

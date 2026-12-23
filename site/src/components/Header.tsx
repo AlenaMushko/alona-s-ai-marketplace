@@ -5,8 +5,8 @@ import { applyConcept, readStored, resolve, systemConcept, writeStored, type Con
 import { CopyCommand } from './CopyCommand.tsx';
 import { homeHref, type Route } from '../router.ts';
 
-/** One icon button toggles Light and Dark. The system preference decides until the visitor chooses; a second icon button
- *  appears only while a choice is stored, and returns to System (search-cards/AC-24). */
+/** One icon button toggles Light and Dark. The system preference decides until the visitor chooses; choosing the theme
+ *  that equals the system preference stores nothing, which is System again (search-cards/AC-24). */
 function ThemeControl() {
   const [stored, setStored] = useState<Concept | null>(readStored);
   const [, setSystem] = useState(systemConcept);
@@ -19,18 +19,12 @@ function ThemeControl() {
     return () => mq.removeEventListener('change', on);
   }, [stored]);
   const current = resolve(stored);
-  const choose = (next: Concept | null) => { writeStored(next); setStored(next); };
+  const next: Concept = current === 'graphite' ? 'atlas' : 'graphite';
+  const choose = () => { const value = next === systemConcept() ? null : next; writeStored(value); setStored(value); };
   return (
-    <div className="theme-control">
-      <button type="button" className="icon-button" onClick={() => choose(current === 'graphite' ? 'atlas' : 'graphite')} aria-label={current === 'graphite' ? 'Switch to light theme' : 'Switch to dark theme'}>
-        <Icon name={current === 'graphite' ? 'moon' : 'sun'} size={20} />
-      </button>
-      {stored ? (
-        <button type="button" className="icon-button" onClick={() => choose(null)} aria-label="Use the system theme" title="Use the system theme">
-          <Icon name="monitor" size={18} />
-        </button>
-      ) : null}
-    </div>
+    <button type="button" className="icon-button" onClick={choose} aria-label={current === 'graphite' ? 'Switch to light theme' : 'Switch to dark theme'}>
+      <Icon name={current === 'graphite' ? 'moon' : 'sun'} size={20} />
+    </button>
   );
 }
 

@@ -14,10 +14,11 @@ function Command({ text, source }: { text: string; source: string }) {
 }
 
 const Keys = ({ label, keys }: { label: string; keys: string[] }) => keys.length === 0 ? null : (
-  <div><dt>{label}</dt><dd><ul className="pills" aria-label={label}>{keys.map((k) => <li key={k}>{k}</li>)}</ul></dd></div>
+  <div><p className="muted">{label}</p><ul className="pills" aria-label={label}>{keys.map((k) => <li key={k}>{k}</li>)}</ul></div>
 );
 
-/** Metadata exactly as declared, with key names only for environment and headers (plugin-detail/AC-10, AC-11). */
+/** Metadata exactly as declared, with key names only for environment and headers (plugin-detail/AC-10, AC-11).
+ *  Plain titled items as in the approved design; each title is an h3 under the section's h2. */
 export function Declared({ plugin, prerequisites }: { plugin: Plugin; prerequisites?: string }) {
   const d = plugin.declared;
   const agents = plugin.components.filter((c) => c.type === 'agent' && c.declared);
@@ -27,65 +28,38 @@ export function Declared({ plugin, prerequisites }: { plugin: Plugin; prerequisi
     <section className="panel pad" aria-labelledby="declared-h">
       <h2 id="declared-h">Declared by this plugin</h2>
       <p className="notice">{DECLARED_NOTICE}</p>
-      {d.hooks.length ? (
-        <div className="declared-group"><h3>Hooks</h3>
-          {d.hooks.map((h, i) => (
-            <div className="declared-item" key={i}>
-              <p className="item-name">{h.event}{h.matcher ? ` · ${h.matcher}` : ''}</p>
-              <dl><div><dt>Type</dt><dd>{h.type}</dd></div>{h.command ? <div><dt>Command</dt><dd><Command text={[h.command, ...(h.args ?? [])].join(' ')} source={src} /></dd></div> : null}</dl>
-            </div>
-          ))}
+      {skills.map((c) => (
+        <div className="declared-item" key={c.id}><h3>Tools declared by the skill · {c.name}</h3><p className="mono">{c.declared!.tools!.join(', ')}</p></div>
+      ))}
+      {agents.map((c) => (
+        <div className="declared-item" key={c.id}>
+          <h3>Tools declared by the agent · {c.name}</h3>
+          {c.declared?.tools ? <p className="mono">{c.declared.tools.join(', ')}</p> : null}
+          {c.declared?.disallowedTools ? <p className="muted">Disallowed tools: <span className="mono">{c.declared.disallowedTools.join(', ')}</span></p> : null}
+          {c.declared?.model ? <p className="muted">Model: {c.declared.model}</p> : null}
         </div>
-      ) : null}
-      {d.mcpServers.length ? (
-        <div className="declared-group"><h3>MCP servers</h3>
-          {d.mcpServers.map((m) => (
-            <div className="declared-item" key={m.name}>
-              <p className="item-name">{m.name}</p>
-              <dl>
-                <div><dt>Transport</dt><dd>{m.transport}</dd></div>
-                {m.command ? <div><dt>Command</dt><dd><Command text={[m.command, ...(m.args ?? [])].join(' ')} source={src} /></dd></div> : null}
-                {m.host ? <div><dt>Host</dt><dd>{m.host}</dd></div> : null}
-                <Keys label="Environment variables (names only)" keys={m.envKeys} />
-                <Keys label="Headers (names only)" keys={m.headerKeys} />
-              </dl>
-            </div>
-          ))}
+      ))}
+      {d.hooks.map((h, i) => (
+        <div className="declared-item" key={i}>
+          <h3>Hook · {h.event}{h.matcher ? ` · ${h.matcher}` : ''}</h3>
+          <p className="muted">Type: {h.type}</p>
+          {h.command ? <Command text={[h.command, ...(h.args ?? [])].join(' ')} source={src} /> : null}
         </div>
-      ) : null}
-      {agents.length ? (
-        <div className="declared-group"><h3>Agents</h3>
-          {agents.map((a) => (
-            <div className="declared-item" key={a.id}>
-              <p className="item-name">{a.name}</p>
-              <dl>
-                {a.declared?.tools ? <div><dt>Tools</dt><dd>{a.declared.tools.join(', ')}</dd></div> : null}
-                {a.declared?.disallowedTools ? <div><dt>Disallowed tools</dt><dd>{a.declared.disallowedTools.join(', ')}</dd></div> : null}
-                {a.declared?.model ? <div><dt>Model</dt><dd>{a.declared.model}</dd></div> : null}
-              </dl>
-            </div>
-          ))}
+      ))}
+      {d.mcpServers.map((m) => (
+        <div className="declared-item" key={m.name}>
+          <h3>MCP server · {m.name}</h3>
+          <p className="muted">Transport: {m.transport}{m.host ? ` · ${m.host}` : ''}</p>
+          {m.command ? <Command text={[m.command, ...(m.args ?? [])].join(' ')} source={src} /> : null}
+          <Keys label="Environment variables (names only)" keys={m.envKeys} />
+          <Keys label="Headers (names only)" keys={m.headerKeys} />
         </div>
-      ) : null}
-      {skills.length ? (
-        <div className="declared-group"><h3>Skills</h3>
-          {skills.map((s) => (
-            <div className="declared-item" key={s.id}>
-              <p className="item-name">{s.name}</p>
-              <dl><div><dt>Tools declared by the skill</dt><dd><code>{s.declared!.tools!.join(' ')}</code></dd></div></dl>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      ))}
       {plugin.dependencies.length ? (
-        <div className="declared-group"><h3>Dependencies</h3>
-          <ul className="plain">{plugin.dependencies.map((x) => <li key={x.name}>{x.name}{x.version ? ` ${x.version}` : ''}</li>)}</ul>
-        </div>
+        <div className="declared-item"><h3>Dependencies</h3><p className="muted">{plugin.dependencies.map((x) => (x.version ? `${x.name} ${x.version}` : x.name)).join(', ')}</p></div>
       ) : null}
-      <div className="declared-group"><h3>Prerequisites</h3>
-        {prerequisites ? <p className="prereq">{prerequisites}</p> : <p className="muted">No prerequisites listed in README</p>}
-      </div>
-      {d.notes.length ? <div className="declared-group"><h3>Also in this plugin</h3><ul className="plain">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul></div> : null}
+      <div className="declared-item"><h3>Prerequisites</h3>{prerequisites ? <p className="prereq">{prerequisites}</p> : <p className="muted">No prerequisites listed in README</p>}</div>
+      {d.notes.length ? <div className="declared-item"><h3>Also in this plugin</h3><p className="muted">{d.notes.join('; ')}</p></div> : null}
     </section>
   );
 }

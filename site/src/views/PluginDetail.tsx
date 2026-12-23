@@ -33,9 +33,9 @@ function useNoindex(on: boolean) {
   }, [on]);
 }
 
-function Disclosure({ title, icon, open, onToggle, children }: { title: string; icon: Parameters<typeof Icon>[0]['name']; open: boolean; onToggle: (o: boolean) => void; children: React.ReactNode }) {
+function Disclosure({ title, icon, kind, open, onToggle, children }: { title: string; kind?: string; icon: Parameters<typeof Icon>[0]['name']; open: boolean; onToggle: (o: boolean) => void; children: React.ReactNode }) {
   return (
-    <details className="row" open={open} onToggle={(e) => onToggle((e.currentTarget as HTMLDetailsElement).open)}>
+    <details className={`row${kind ? ` kind-${kind}` : ''}`} open={open} onToggle={(e) => onToggle((e.currentTarget as HTMLDetailsElement).open)}>
       <summary><Icon name={icon} size={18} /><span className="row-title">{title}</span><Icon name="chevron" size={16} /></summary>
       {open ? <div className="row-body">{children}</div> : null}
     </details>
@@ -76,7 +76,7 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
     const hook = c.type === 'hook' ? plugin.declared.hooks.filter((h) => (h.matcher ? `${h.event} ${h.matcher}` : h.event) === c.name) : [];
     const mcp = c.type === 'mcp' ? plugin.declared.mcpServers.filter((m) => m.name === c.name) : [];
     return (
-      <Disclosure key={c.id} title={c.name} icon={TYPE_ICON[c.type]} open={open.has(c.id)} onToggle={(o) => toggle(c.id, o)}>
+      <Disclosure key={c.id} title={c.name} icon={TYPE_ICON[c.type]} kind={c.type} open={open.has(c.id)} onToggle={(o) => toggle(c.id, o)}>
         <h4 tabIndex={-1} ref={target?.id === c.id ? heading : undefined}>{c.name}</h4>
         {c.description ? <p>{c.description}</p> : null}
         {hook.map((h, i) => <p key={i} className="muted">Event {h.event}{h.matcher ? `, matcher ${h.matcher}` : ''}; see “Declared by this plugin”.</p>)}

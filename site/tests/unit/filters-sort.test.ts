@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL, activeCount, effectiveType, facets, filterEntries, isInitial, type Filters } from '../../src/search/filters.ts';
+import { TYPE_ORDER } from '../../src/search/entries.ts';
+import { INITIAL, activeCount, effectiveTypes, facets, filterEntries, isInitial, toggleType, type Filters } from '../../src/search/filters.ts';
 import { defaultSort, sortEntries } from '../../src/search/sort.ts';
 import { GOLDEN, makeCatalog } from './fixture.ts';
 
@@ -11,23 +12,30 @@ describe('search-cards/AC-21 filters', () => {
   it('without an explicit Type, browsing lists plugins and searching covers every type', () => {
     expect(filterEntries(entries, INITIAL, false).every((e) => e.type === 'plugin')).toBe(true);
     expect(filterEntries(entries, INITIAL, true)).toHaveLength(entries.length);
-    expect(effectiveType(INITIAL, false)).toBe('plugin');
-    expect(effectiveType(INITIAL, true)).toBe('all');
+    expect(effectiveTypes(INITIAL, false)).toEqual(['plugin']);
+    expect(effectiveTypes(INITIAL, true)).toHaveLength(6);
   });
-  it('an explicit Type constrains browsing and search alike', () => {
+  it('an explicit selection of one or several types constrains browsing and search alike', () => {
     for (const searching of [false, true]) {
-      expect(names(filterEntries(entries, f({ type: 'skill' }), searching))).toEqual(['code-review', 'api-docs']);
-      expect(filterEntries(entries, f({ type: 'plugin' }), searching).every((e) => e.type === 'plugin')).toBe(true);
-      expect(filterEntries(entries, f({ type: 'all' }), searching)).toHaveLength(entries.length);
+      expect(names(filterEntries(entries, f({ types: ['skill'] }), searching))).toEqual(['code-review', 'api-docs']);
+      expect(filterEntries(entries, f({ types: ['plugin'] }), searching).every((e) => e.type === 'plugin')).toBe(true);
+      expect(names(filterEntries(entries, f({ types: ['skill', 'agent'] }), searching))).toEqual(['code-review', 'reviewer', 'api-docs']);
+      expect(filterEntries(entries, f({ types: TYPE_ORDER }), searching)).toHaveLength(entries.length);
     }
   });
-  it('explicit All lists every type with no query', () => {
-    expect(filterEntries(entries, f({ type: 'all' }), false)).toHaveLength(entries.length);
+  it('toggling starts from what the panel shows; the last unchecked type returns to the initial state; All selects every type', () => {
+    const afterPlugins = toggleType(INITIAL, false, 'skill');
+    expect(afterPlugins.types).toEqual(['plugin', 'skill']);
+    expect(toggleType(afterPlugins, false, 'plugin').types).toEqual(['skill']);
+    expect(toggleType(f({ types: ['skill'] }), false, 'skill').types).toEqual([]);
+    expect(toggleType(INITIAL, false, 'all').types).toEqual(TYPE_ORDER);
+    expect(toggleType(f({ types: TYPE_ORDER }), false, 'all').types).toEqual([]);
+    expect(toggleType(INITIAL, true, 'agent').types).toEqual(TYPE_ORDER.filter((t) => t !== 'agent'));
   });
   it('keywords and authors: any value within a group, every group must match; components inherit', () => {
-    expect(names(filterEntries(entries, f({ type: 'plugin', keywords: ['git', 'review'] }), false))).toEqual(['code-review', 'git-helper']);
-    expect(names(filterEntries(entries, f({ type: 'plugin', authors: ['Alice'], keywords: ['git'] }), false))).toEqual(['git-helper']);
-    expect(filterEntries(entries, f({ type: 'all', authors: ['Bob'] }), false).map((e) => e.plugin)).toEqual(['docs-writer', 'docs-writer', 'docs-writer']);
+    expect(names(filterEntries(entries, f({ keywords: ['git', 'review'] }), false))).toEqual(['code-review', 'git-helper']);
+    expect(names(filterEntries(entries, f({ authors: ['Alice'], keywords: ['git'] }), false))).toEqual(['git-helper']);
+    expect(filterEntries(entries, f({ types: TYPE_ORDER, authors: ['Bob'] }), false).map((e) => e.plugin)).toEqual(['docs-writer', 'docs-writer', 'docs-writer']);
   });
   it('counts apply the other groups; Type counts cover every document', () => {
     const c = facets(entries, f({ authors: ['Alice'] }), false);
@@ -36,9 +44,9 @@ describe('search-cards/AC-21 filters', () => {
     expect(c.keywords.find(([k]) => k === 'writing')).toBeUndefined();
     expect(c.authors).toEqual([['Alice', 2], ['Bob', 1]]);
   });
-  it('Clear all restores the initial state; Clear all is unavailable when nothing is active', () => {
-    const active = f({ type: 'skill', keywords: ['git'], authors: ['Bob'] });
-    expect(activeCount(active)).toBe(3);
+  it('Clear all restores the initial state; it is unavailable when nothing is active', () => {
+    const active = f({ types: ['skill', 'hook'], keywords: ['git'], authors: ['Bob'] });
+    expect(activeCount(active)).toBe(4);
     expect(isInitial(active)).toBe(false);
     expect(isInitial(INITIAL)).toBe(true);
     expect(activeCount(INITIAL)).toBe(0);

@@ -7,7 +7,7 @@ import { Icon } from '../icons.tsx';
 import { homeHref } from '../router.ts';
 import { repositorySlug, type Loaded } from '../data.ts';
 import { search, truncateQuery } from '../search/search.ts';
-import { INITIAL, facets as computeFacets, filterEntries, type Filters } from '../search/filters.ts';
+import { INITIAL, facets as computeFacets, filterEntries, isInitial, type Filters } from '../search/filters.ts';
 import { SORTS, defaultSort, sortEntries, type SortKey } from '../search/sort.ts';
 import { ui } from '../ui-state.ts';
 import { HINT } from '../strings.ts';
@@ -143,15 +143,18 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
               <p className="count" role="status">{announce}</p>
               <label className="sort">
                 <span>Sort by</span>
-                <select value={sortKey} onChange={(e) => pick(e.target.value as SortKey)}>
-                  {SORTS.map((s) => <option key={s.key} value={s.key} disabled={s.key === 'relevance' && !searching}>{s.label}</option>)}
-                </select>
+                <span className="select-wrap">
+                  <select value={sortKey} onChange={(e) => pick(e.target.value as SortKey)}>
+                    {SORTS.map((s) => <option key={s.key} value={s.key} disabled={s.key === 'relevance' && !searching}>{s.label}</option>)}
+                  </select>
+                  <Icon name="chevron" size={16} />
+                </span>
               </label>
             </div>
             {count === 0 ? (
-              <StateMessage icon="search" title={filters !== INITIAL && (filters.type !== null || filters.keywords.length || filters.authors.length) ? 'No results match these filters' : `No results for “${truncateQuery(debounced)}”`}
+              <StateMessage icon="search" title={!isInitial(filters) ? 'No results match these filters' : `No results for “${truncateQuery(debounced)}”`}
                 actions={<>
-                  {filters.type !== null || filters.keywords.length || filters.authors.length ? <button type="button" className="outline-button" onClick={() => change(INITIAL)}>Clear filters</button> : null}
+                  {!isInitial(filters) ? <button type="button" className="outline-button" onClick={() => change(INITIAL)}>Clear filters</button> : null}
                   {searching ? <button type="button" className="outline-button" onClick={clearSearch}>Clear search</button> : null}
                 </>}>
                 <p>Try fewer words or a different keyword.</p>

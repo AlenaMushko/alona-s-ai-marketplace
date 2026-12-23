@@ -1,16 +1,24 @@
 import { TYPE_ORDER, type Entry, type EntryType } from './entries.ts';
 
 export type TypeChoice = 'all' | EntryType;
-/** `type: null` means the visitor has not chosen one (search-cards/AC-21). */
-export type Filters = { type: TypeChoice | null; keywords: string[]; authors: string[] };
+/** `types` holds the visitor's explicit selection; empty means none yet (search-cards/AC-21). */
+export type Filters = { types: EntryType[]; keywords: string[]; authors: string[] };
 
-export const INITIAL: Filters = { type: null, keywords: [], authors: [] };
-export const isInitial = (f: Filters): boolean => f.type === null && f.keywords.length === 0 && f.authors.length === 0;
-export const activeCount = (f: Filters): number => (f.type === null ? 0 : 1) + f.keywords.length + f.authors.length;
-/** Browsing lists plugins; searching covers every type; an explicit choice always wins. */
-export const effectiveType = (f: Filters, searching: boolean): TypeChoice => f.type ?? (searching ? 'all' : 'plugin');
+export const INITIAL: Filters = { types: [], keywords: [], authors: [] };
+export const isInitial = (f: Filters): boolean => f.types.length === 0 && f.keywords.length === 0 && f.authors.length === 0;
+export const activeCount = (f: Filters): number => f.types.length + f.keywords.length + f.authors.length;
+/** Browsing lists plugins; searching covers every type; an explicit selection always wins. */
+export const effectiveTypes = (f: Filters, searching: boolean): EntryType[] => (f.types.length ? f.types : searching ? TYPE_ORDER : ['plugin']);
+/** Toggle one type (or All) starting from what the panel currently shows; no selection left means the initial state. */
+export function toggleType(f: Filters, searching: boolean, t: TypeChoice): Filters {
+  const now = effectiveTypes(f, searching);
+  const next = t === 'all'
+    ? (now.length === TYPE_ORDER.length ? [] : TYPE_ORDER)
+    : now.includes(t) ? now.filter((x) => x !== t) : TYPE_ORDER.filter((x) => now.includes(x) || x === t);
+  return { ...f, types: next };
+}
 
-const typeOk = (e: Entry, f: Filters, searching: boolean) => { const t = effectiveType(f, searching); return t === 'all' || e.type === t; };
+const typeOk = (e: Entry, f: Filters, searching: boolean) => effectiveTypes(f, searching).includes(e.type);
 const kwOk = (e: Entry, f: Filters) => f.keywords.length === 0 || f.keywords.some((k) => e.keywords.includes(k));
 const auOk = (e: Entry, f: Filters) => f.authors.length === 0 || (e.author !== undefined && f.authors.includes(e.author));
 

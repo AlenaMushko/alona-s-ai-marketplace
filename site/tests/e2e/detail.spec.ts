@@ -76,12 +76,13 @@ test.describe('plugin-detail: declared metadata (AC-10, AC-11, EC-5, EC-6)', () 
     await page.goto('./#/plugin/code-review');
     const section = page.locator('section[aria-labelledby="declared-h"]');
     await expect(section.getByText('echo checked')).toBeVisible();
-    await expect(section.getByText('PostToolUse · Write')).toBeVisible();
-    await expect(section.getByText('lint', { exact: true })).toBeVisible();
+    await expect(section.getByText('Hook · PostToolUse · Write')).toBeVisible();
+    await expect(section.getByText('MCP server · lint')).toBeVisible();
     await expect(section.getByRole('list', { name: 'Environment variables (names only)' })).toContainText('TOKEN');
     await expect(section.getByText('Read, Grep')).toBeVisible();
-    await expect(section.getByText('sonnet')).toBeVisible();
+    await expect(section.getByText('Model: sonnet')).toBeVisible();
     await expect(section.getByText('Tools declared by the skill')).toHaveCount(0); // the fixture skill declares none
+    await expect(section.getByText('Tools declared by the agent · reviewer')).toBeVisible();
     await expect(section.locator('.notice')).toContainText('has not executed, tested or audited');
     expect((await section.innerText()).toLowerCase()).not.toMatch(/\b(safe|verified|secure|trusted)\b/);
     await expect(page.locator('body')).not.toContainText('SECRET-ENV-VALUE');

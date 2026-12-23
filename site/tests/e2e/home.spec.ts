@@ -63,27 +63,37 @@ test.describe('search-cards: home', () => {
 });
 
 test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
-  test('Type: no explicit choice shows Plugins when browsing; an explicit All lists components; Clear all restores', async ({ page }) => {
+  test('Type is multiple choice: browsing starts with Plugins checked; All and several types can be selected; Clear all restores', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('./');
     await ready(page);
-    const plugins = page.getByRole('radio', { name: /^Plugins/ });
-    await expect(plugins).toBeChecked();
-    await page.getByRole('radio', { name: /^All/ }).check({ force: true });
-    await expect(cards(page).locator('.badge:not(.type-plugin)').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Clear all' })).toBeEnabled();
+    const box = (n: RegExp) => page.getByRole('checkbox', { name: n });
+    await expect(box(/^Plugins/)).toBeChecked();
+    await expect(box(/^Skills/)).not.toBeChecked();
+    await box(/^Skills/).check();
+    await expect(box(/^Plugins/)).toBeChecked();
+    await expect(cards(page).locator('.badge').first()).toBeVisible();
+    expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].sort()).toEqual(['Plugin', 'Skill']);
+    await box(/^Plugins/).uncheck();
+    expect([...new Set(await cards(page).locator('.badge').allInnerTexts())]).toEqual(['Skill']);
     await page.getByRole('button', { name: 'Clear all' }).click();
-    await expect(plugins).toBeChecked();
+    await expect(box(/^Plugins/)).toBeChecked();
+    await expect(box(/^Skills/)).not.toBeChecked();
+    await box(/^All/).check();
+    await expect(cards(page).locator('.badge:not(.type-plugin)').first()).toBeVisible();
+    await expect(box(/^Agents/)).toBeChecked();
+    await page.getByRole('button', { name: 'Clear all' }).click();
     await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
   });
 
-  test('an explicit Type constrains a search; keyword and author filters narrow and show counts', async ({ page }) => {
+  test('a search starts with All checked; unchecking the other types leaves only the chosen one; filters narrow with counts', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('./');
     await ready(page);
     await page.getByLabel('Search the marketplace').fill('review');
-    await expect(page.getByRole('radio', { name: /^All/ })).toBeChecked();
-    await page.getByRole('radio', { name: /^Agents/ }).check({ force: true });
+    const box = (n: RegExp) => page.getByRole('checkbox', { name: n });
+    await expect(box(/^All/)).toBeChecked();
+    for (const t of [/^Plugins/, /^Skills/, /^Commands/, /^Hooks/, /^MCP/]) await box(t).uncheck();
     await expect(cards(page).locator('.badge')).toHaveText(['Agent']);
     await page.getByRole('button', { name: 'Clear all' }).click();
     await page.getByLabel('Search the marketplace').fill('');
@@ -120,6 +130,38 @@ test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
     await page.setViewportSize({ width: 1024, height: 900 });
     await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(0);
     await expect(page.locator('.filter-panel')).toBeVisible();
+  });
+});
+
+test.describe('search-cards: pointer, motion and selects (design)', () => {
+  test('interactive elements show a pointer cursor and transitions; the sort chevron has room; disabled ones do not', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('./');
+    await ready(page);
+    const style = (sel: string, prop: string) => page.locator(sel).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+    for (const sel of ['.outline-button', '.icon-button', '.filter-row', '.sort select', '.setup summary', '.footer-row a', '.card .outline-button']) {
+      expect(await style(sel, 'cursor'), sel).toBe('pointer');
+    }
+    for (const sel of ['.outline-button', '.icon-button', '.filter-row', '.card', '.sort select']) expect(await style(sel, 'transition-duration'), sel).not.toMatch(/^0s(, 0s)*$/);
+    expect(await style('.link-button', 'cursor')).toBe('default'); // Clear all is disabled in the initial state
+    expect(parseFloat(await style('.sort select', 'padding-right'))).toBeGreaterThanOrEqual(40);
+    const [selectBox, chevron] = await Promise.all([page.locator('.sort select').boundingBox(), page.locator('.select-wrap .icon').boundingBox()]);
+    expect(selectBox!.x + selectBox!.width - (chevron!.x + chevron!.width)).toBeGreaterThanOrEqual(12);
+  });
+
+  test('the mobile filter panel animates open and closed instead of jumping', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('./');
+    await ready(page);
+    const collapse = page.locator('.filter-collapse');
+    expect(await collapse.evaluate((el) => getComputedStyle(el).transitionDuration)).toContain('0.25s');
+    const h = () => page.locator('.filter-clip').evaluate((el) => el.getBoundingClientRect().height);
+    expect(await h()).toBe(0);
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    await expect.poll(h).toBeGreaterThan(100);
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    await expect.poll(h).toBe(0);
+    await expect(page.locator('.filter-panel')).toBeHidden();
   });
 });
 
@@ -181,7 +223,7 @@ test.describe('search-cards: themes and storage (AC-24, ci-deploy AC-9)', () => 
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
   });
 
-  test('one icon button toggles Light and Dark, stores only atlas or graphite, and a reset to System appears only while a choice is stored', async ({ page }) => {
+  test('one icon button toggles Light and Dark; the key is stored only while the choice differs from the system theme', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('./');
     await ready(page);
@@ -192,10 +234,8 @@ test.describe('search-cards: themes and storage (AC-24, ci-deploy AC-9)', () => 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-concept', 'atlas');
     await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-    expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('graphite');
-    await page.getByRole('button', { name: 'Use the system theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-concept', 'graphite');
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
-    await expect(page.getByRole('button', { name: 'Use the system theme' })).toHaveCount(0);
     await page.emulateMedia({ colorScheme: 'light' });
     await expect(page.locator('html')).toHaveAttribute('data-concept', 'atlas');
   });
@@ -204,7 +244,7 @@ test.describe('search-cards: themes and storage (AC-24, ci-deploy AC-9)', () => 
     await page.addInitScript(() => localStorage.setItem('theme', '<script>'));
     await page.goto('./');
     await ready(page);
-    await expect(page.getByRole('button', { name: 'Use the system theme' })).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-concept', 'atlas');
     const blocked = await page.context().newPage();
     await blocked.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
     await blocked.goto('./');
@@ -281,7 +321,7 @@ test.describe('search-cards: states (EC-1 to EC-5)', () => {
     await expect(cards(page)).toHaveCount(0);
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(page.getByRole('complementary', { name: 'Catalogue filters' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: /^Plugins/ })).toBeDisabled();
+    await expect(page.getByRole('checkbox', { name: /^Plugins/ })).toBeDisabled();
   });
 
   test('JavaScript disabled shows the noscript message with a README link (EC-5)', async ({ browser }) => {

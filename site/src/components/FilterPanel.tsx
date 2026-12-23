@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Icon } from '../icons.tsx';
 import { TYPE_ICON, TYPE_LABEL } from './ResultCard.tsx';
 import { TYPE_ORDER, type EntryType } from '../search/entries.ts';
-import { INITIAL, activeCount, effectiveType, isInitial, type Facets, type Filters, type TypeChoice } from '../search/filters.ts';
+import { INITIAL, activeCount, effectiveTypes, isInitial, toggleType, type Facets, type Filters, type TypeChoice } from '../search/filters.ts';
 
 const TYPE_PLURAL: Record<EntryType, string> = { plugin: 'Plugins', skill: 'Skills', agent: 'Agents', command: 'Commands', hook: 'Hooks', mcp: 'MCP' };
 
@@ -11,9 +11,10 @@ type Props = { filters: Filters; facets: Facets; searching: boolean; wide: boole
 export function FilterPanel({ filters, facets, searching, wide, open, disabled = false, onToggle, onChange }: Props) {
   const panelId = useId();
   const active = activeCount(filters);
-  const type = effectiveType(filters, searching);
+  const shown = effectiveTypes(filters, searching);
+  const checked = (v: TypeChoice) => (v === 'all' ? shown.length === TYPE_ORDER.length : shown.includes(v));
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const typeRows: { v: TypeChoice; label: string; icon?: EntryType }[] = [{ v: 'all', label: 'All' }, ...TYPE_ORDER.map((t) => ({ v: t as TypeChoice, label: TYPE_PLURAL[t], icon: t }))];
+  const typeRows: { v: TypeChoice; label: string; icon?: EntryType }[] = [...TYPE_ORDER.map((t) => ({ v: t as TypeChoice, label: TYPE_PLURAL[t], icon: t })), { v: 'all', label: 'All' }];
   const showPanel = wide || open;
   return (
     <aside className="filters" aria-label="Catalogue filters">
@@ -25,7 +26,9 @@ export function FilterPanel({ filters, facets, searching, wide, open, disabled =
           <span className={`chev${open ? ' open' : ''}`}><Icon name="chevron" size={16} /></span>
         </button>
       )}
-      <div id={panelId} className="filter-panel panel" hidden={!showPanel}>
+      <div className={`filter-collapse${showPanel ? ' is-open' : ''}`} inert={!showPanel}>
+      <div className="filter-clip">
+      <div id={panelId} className="filter-panel panel">
         <div className="filter-head">
           <h2>Filters</h2>
           <button type="button" className="link-button" disabled={disabled || isInitial(filters)} onClick={() => onChange(INITIAL)}>Clear all</button>
@@ -33,9 +36,9 @@ export function FilterPanel({ filters, facets, searching, wide, open, disabled =
         <fieldset className="filter-group">
           <legend>Type</legend>
           {typeRows.map(({ v, label, icon }) => (
-            <label key={v} className={`filter-row${type === v ? ' selected' : ''}`}>
-              <input type="radio" name="type" disabled={disabled} checked={type === v} onChange={() => onChange({ ...filters, type: v })} />
-              <Icon name={type === v ? 'check' : icon ? TYPE_ICON[icon] : 'search'} size={16} />
+            <label key={v} className={`filter-row${checked(v) ? ' selected' : ''}`}>
+              <input type="checkbox" disabled={disabled} checked={checked(v)} onChange={() => onChange(toggleType(filters, searching, v))} />
+              <Icon name={icon ? TYPE_ICON[icon] : 'search'} size={16} />
               <span className="filter-label">{label}</span>
               <span className="filter-count">{facets.types[v]}</span>
             </label>
@@ -58,6 +61,8 @@ export function FilterPanel({ filters, facets, searching, wide, open, disabled =
             </div>
           </fieldset>
         ))}
+      </div>
+      </div>
       </div>
     </aside>
   );
