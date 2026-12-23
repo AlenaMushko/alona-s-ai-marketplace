@@ -1,6 +1,6 @@
 # Marketplace research and architecture plan
 
-Date: 2026-12-23. Revision 2, after architecture review ("approve with changes"). Revision 3 adds the update and release lifecycle (section 6). Status: **approved; Phase A is being implemented locally.**
+Date: 2026-12-23. Revision 2, after architecture review ("approve with changes"). Revision 3 adds the update and release lifecycle (section 6). Status: **approved; Phase A is implemented and verified locally. Nothing is pushed; verification on GitHub is pending (section 7).**
 
 How claims are labelled:
 
@@ -134,6 +134,8 @@ Inspected by shallow clone on 2026-12-23.
 
 ## 2. Gap analysis
 
+State on the research date, before Phase A.
+
 The repository has a GitHub remote (publicly reachable), no commits, and no files other than this one. Everything is missing: manifest, plugins, licence, README, CI, governance files and branch protection.
 
 Review of the previously sketched structure:
@@ -162,7 +164,10 @@ Review of the previously sketched structure:
 │       ├── CHANGELOG.md
 │       └── README.md
 ├── scripts/check.mjs
-├── tests/check.test.mjs
+├── tests/
+│   ├── check.test.mjs
+│   ├── helpers.mjs
+│   └── smoke.test.mjs
 ├── .github/
 │   ├── workflows/validate.yml
 │   ├── CODEOWNERS
@@ -222,7 +227,7 @@ If an open item fails, stop and revise the plan. If the pinned CLI version chang
 | C3 | Directory, entry and manifest names match | Mismatch passes |
 | C4 | Every directory in `plugins/` is listed; no directory, no entry | Not checked |
 | C5 | No symlinks under `plugins/` | Escaping link passes |
-| C6 | Every literal `${CLAUDE_PLUGIN_ROOT}/...` path in hook and MCP config exists and stays inside the plugin. A script run directly has the executable bit in git | Missing script passes |
+| C6 | Every literal `${CLAUDE_PLUGIN_ROOT}/...` path in hook and MCP config exists and stays inside the plugin. A script run directly has the executable bit in git. No runtime or component path points into `tests/` or `evals/` | Missing script passes |
 | C7 | `plugin.json` has a SemVer `MAJOR.MINOR.PATCH` version without prerelease or build suffix; the entry has no `version` | `banana` passes |
 | C8 | Version and rename rules (4.4) | Not checked |
 
@@ -430,6 +435,30 @@ U5 applies only to a plugin that stores data.
 - A future plugin may use a different licence. State it in both places and in its README; that licence then governs the plugin directory.
 - Third-party content keeps its own licence and notices, and is accepted only if redistribution is allowed.
 - This is enforced by the pull request checklist, not by the check.
+
+## 7. Phase A verification record (2026-12-23)
+
+Environment: macOS arm64, Node 22.23.5, Claude Code 2.1.311, isolated `CLAUDE_CONFIG_DIR`.
+
+| Check | Result |
+| :- | :- |
+| RED, stub check | 68 tests: 16 passed (valid fixtures, smoke), 52 failed because no violation was reported |
+| GREEN | 68 of 68 passed. The rules were written in one pass, not one at a time |
+| Two gaps found in review (command-map paths, tracked link in `node_modules`) | 2 tests failed first, then 70 of 70 passed |
+| Each rule disabled in a copy of the check | C1 to C8 each made at least 2 tests fail |
+| Fresh clone | 70 of 70; check passed; `marketplace add` succeeded |
+| Name mismatch added to the clone | Check failed with C3, exit 1 |
+| Workflow | `actionlint` 1.7.7 passed (without `shellcheck`, which was not installed) |
+| History scan | `gitleaks` 8.30.1: no leaks |
+
+| Phase A acceptance (4.6) | State |
+| :- | :- |
+| 1. CI green on `main` | Pending push |
+| 2. Passing and failing tests, RED evidence | Done: this table and the RED commit |
+| 3. A violating pull request fails CI | Pending |
+| 4. Open research gate items on an x64 runner (including fixture install without credentials) | Pending |
+| 5. Add the marketplace from GitHub | Pending |
+| 6. Direct push rejected; settings confirmed | Pending, manual |
 
 ## Appendix A. Reproduce the validator results
 
