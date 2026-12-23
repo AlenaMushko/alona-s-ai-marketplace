@@ -87,11 +87,10 @@ jobs:
         with:
           path: site/dist
 
-  # Deployment stays switched off (`&& false`) until the maintainer enables Pages with source "GitHub Actions"
-  # (plan.md, gate T12). Remove `&& false` in that change.
+  # Needs Pages enabled with source "GitHub Actions" (plan.md, gate G0b).
   deploy:
     needs: [validate, site]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && false
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
