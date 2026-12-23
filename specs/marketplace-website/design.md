@@ -2,7 +2,7 @@
 Design ID: marketplace-website-design
 Spec: [`spec.md`](spec.md) (`marketplace-website`, status approved)
 Created: 2026-12-23
-Status: approved (2026-12-23), revision 5
+Status: approved (2026-12-23), revision 6
 Spec: revision 1 merged into [`spec.md`](spec.md); change record in [`spec-revision-1.md`](spec-revision-1.md)
 
 This document records the **approved Figma Make prototype** as the visual target for the UI/UX stage that the spec deferred (colours, typography, final component design). It describes what the prototype does; it does not propose an alternative design. Where the prototype and the spec disagree, the disagreement is listed in [Discrepancies and scope changes](#discrepancies-and-scope-changes) and nothing is resolved silently.
@@ -215,7 +215,9 @@ Rule for D8 (`search-cards/AC-21`): until the visitor picks a Type, browsing lis
 
 Only tokens, radii, type scale, icons and components already defined above are used. Nothing here introduces a new colour, radius or font.
 
-**Theme control.** The prototype's top-bar toggle moves to the header, between the logo and "Setup guide": the same buttons (dot, label, `aria-pressed`, 44 px) for Atlas ("Light"), Graphite ("Dark") and System; the System button has a neutral dot in `--control-line`. System is pressed when nothing is stored and follows `prefers-color-scheme`, including live changes. Choosing Light or Dark stores `atlas` or `graphite`; choosing System removes the key. The attribute is set by a small same-origin script in `<head>` (a CSP-compliant replacement for an inline script), so there is no flash of the wrong theme. If storage is unavailable the choice lives in memory. Narrow screens wrap the header row (it already wraps).
+**Theme control** (approved 2026-12-23, replaces the three labelled buttons). One 44 px icon-only button in the header, between the logo and "Setup guide": a sun while the theme is Atlas (Light), a moon while it is Graphite (Dark); activating it switches to the other and stores `atlas` or `graphite`. Its accessible name states the action ("Switch to dark theme" or "Switch to light theme"). Nothing is stored at first, so the system preference decides and follows live changes (System). While a choice is stored, a second icon-only button (monitor icon, "Use the system theme") appears next to it and removes the key; it is absent in the default state, so the header stays uncluttered (`search-cards/AC-24`). The same-origin head script prevents a flash.
+
+**Filter panel.** The panel is always rendered beside the results from 1024 px, including the empty-catalogue state (controls disabled, counts zero). **Spacing.** The header and the hero are separated by 32 px, and the hero has 28 to 32 px of top padding. Both reuse the existing 4 px scale.
 
 **Filter panel under 1024 px.** Approved as in the prototype: the collapsible in-flow panel with a toggle (count chip, `aria-expanded`), no modal overlay (`search-cards/AC-22`).
 

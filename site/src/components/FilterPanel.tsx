@@ -6,9 +6,9 @@ import { INITIAL, activeCount, effectiveType, isInitial, type Facets, type Filte
 
 const TYPE_PLURAL: Record<EntryType, string> = { plugin: 'Plugins', skill: 'Skills', agent: 'Agents', command: 'Commands', hook: 'Hooks', mcp: 'MCP' };
 
-type Props = { filters: Filters; facets: Facets; searching: boolean; wide: boolean; open: boolean; onToggle: () => void; onChange: (f: Filters) => void };
+type Props = { filters: Filters; facets: Facets; searching: boolean; wide: boolean; open: boolean; disabled?: boolean; onToggle: () => void; onChange: (f: Filters) => void };
 
-export function FilterPanel({ filters, facets, searching, wide, open, onToggle, onChange }: Props) {
+export function FilterPanel({ filters, facets, searching, wide, open, disabled = false, onToggle, onChange }: Props) {
   const panelId = useId();
   const active = activeCount(filters);
   const type = effectiveType(filters, searching);
@@ -28,13 +28,13 @@ export function FilterPanel({ filters, facets, searching, wide, open, onToggle, 
       <div id={panelId} className="filter-panel panel" hidden={!showPanel}>
         <div className="filter-head">
           <h2>Filters</h2>
-          <button type="button" className="link-button" disabled={isInitial(filters)} onClick={() => onChange(INITIAL)}>Clear all</button>
+          <button type="button" className="link-button" disabled={disabled || isInitial(filters)} onClick={() => onChange(INITIAL)}>Clear all</button>
         </div>
         <fieldset className="filter-group">
           <legend>Type</legend>
           {typeRows.map(({ v, label, icon }) => (
             <label key={v} className={`filter-row${type === v ? ' selected' : ''}`}>
-              <input type="radio" name="type" checked={type === v} onChange={() => onChange({ ...filters, type: v })} />
+              <input type="radio" name="type" disabled={disabled} checked={type === v} onChange={() => onChange({ ...filters, type: v })} />
               <Icon name={type === v ? 'check' : icon ? TYPE_ICON[icon] : 'search'} size={16} />
               <span className="filter-label">{label}</span>
               <span className="filter-count">{facets.types[v]}</span>

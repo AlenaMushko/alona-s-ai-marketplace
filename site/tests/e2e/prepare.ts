@@ -33,5 +33,6 @@ r.json('.claude-plugin/marketplace.json', mkt(names.map((n) => entry(n)))).commi
 const env = { ...process.env, SITE_ROOT: r.root, SITE_DATA_DIR: `${e2e}/public/data`, SITE_START_FILE: `${e2e}/start.json`, GITHUB_REPOSITORY: 'o/r', SITE_E2E: '1' };
 execFileSync(process.execPath, ['build/build.ts'], { cwd: site, env, stdio: 'inherit' });
 cpSync(`${site}public`, `${e2e}/public`, { recursive: true, filter: (src) => !src.endsWith('/public/data') });
-execFileSync(`${site}node_modules/.bin/vite`, ['build'], { cwd: site, env, stdio: 'inherit' });
+if (!process.argv.includes('--data-only')) execFileSync(`${site}node_modules/.bin/vite`, ['build'], { cwd: site, env, stdio: 'inherit' });
+if (process.argv.includes('--data-only')) console.log('mock catalogue: 46 fixture plugins in .e2e/ (never part of a production build)');
 r.cleanup();

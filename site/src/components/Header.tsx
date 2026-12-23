@@ -1,35 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { BRAND } from '../config.ts';
 import { Icon } from '../icons.tsx';
-import { applyConcept, preferenceOf, readStored, resolve, systemConcept, writeStored, type Concept, type Preference } from '../theme.ts';
+import { applyConcept, readStored, resolve, systemConcept, writeStored, type Concept } from '../theme.ts';
 import { CopyCommand } from './CopyCommand.tsx';
 import { homeHref, type Route } from '../router.ts';
 
+/** One icon button toggles Light and Dark. The system preference decides until the visitor chooses; a second icon button
+ *  appears only while a choice is stored, and returns to System (search-cards/AC-24). */
 function ThemeControl() {
   const [stored, setStored] = useState<Concept | null>(readStored);
+  const [, setSystem] = useState(systemConcept);
   useEffect(() => {
     applyConcept(resolve(stored));
     if (stored) return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const on = () => applyConcept(systemConcept());
+    const on = () => { applyConcept(systemConcept()); setSystem(systemConcept()); };
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, [stored]);
-  const pref = preferenceOf(stored);
-  const choose = (p: Preference) => {
-    const next: Concept | null = p === 'light' ? 'atlas' : p === 'dark' ? 'graphite' : null;
-    writeStored(next);
-    setStored(next);
-  };
-  const items: { p: Preference; label: string }[] = [{ p: 'light', label: 'Light' }, { p: 'dark', label: 'Dark' }, { p: 'system', label: 'System' }];
+  const current = resolve(stored);
+  const choose = (next: Concept | null) => { writeStored(next); setStored(next); };
   return (
-    <div className="theme-control" role="group" aria-label="Theme">
-      {items.map(({ p, label }) => (
-        <button key={p} type="button" className={`theme-button dot-${p}`} aria-pressed={pref === p} onClick={() => choose(p)}>
-          <span className="dot" aria-hidden="true" />
-          {label}
+    <div className="theme-control">
+      <button type="button" className="icon-button" onClick={() => choose(current === 'graphite' ? 'atlas' : 'graphite')} aria-label={current === 'graphite' ? 'Switch to light theme' : 'Switch to dark theme'}>
+        <Icon name={current === 'graphite' ? 'moon' : 'sun'} size={20} />
+      </button>
+      {stored ? (
+        <button type="button" className="icon-button" onClick={() => choose(null)} aria-label="Use the system theme" title="Use the system theme">
+          <Icon name="monitor" size={18} />
         </button>
-      ))}
+      ) : null}
     </div>
   );
 }

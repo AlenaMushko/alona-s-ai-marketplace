@@ -181,34 +181,44 @@ test.describe('search-cards: themes and storage (AC-24, ci-deploy AC-9)', () => 
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
   });
 
-  test('Light and Dark store only atlas or graphite; System removes the key; the choice survives a reload', async ({ page }) => {
+  test('one icon button toggles Light and Dark, stores only atlas or graphite, and a reset to System appears only while a choice is stored', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('./');
     await ready(page);
-    await page.getByRole('button', { name: 'Light' }).click();
+    await expect(page.getByRole('button', { name: 'Use the system theme' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-concept', 'atlas');
     expect(await page.evaluate(() => Object.entries(localStorage))).toEqual([['theme', 'atlas']]);
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-concept', 'atlas');
-    await expect(page.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Dark' }).click();
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('graphite');
-    await page.getByRole('button', { name: 'System' }).click();
+    await page.getByRole('button', { name: 'Use the system theme' }).click();
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
-    await expect(page.locator('html')).toHaveAttribute('data-concept', 'graphite');
+    await expect(page.getByRole('button', { name: 'Use the system theme' })).toHaveCount(0);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).toHaveAttribute('data-concept', 'atlas');
   });
 
   test('an invalid stored value is ignored; blocked storage does not break the page', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('theme', '<script>'));
     await page.goto('./');
     await ready(page);
-    await expect(page.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Use the system theme' })).toHaveCount(0);
     const blocked = await page.context().newPage();
     await blocked.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
     await blocked.goto('./');
     await expect(cards(blocked).first()).toBeVisible();
-    await blocked.getByRole('button', { name: 'Dark' }).click();
+    await blocked.getByRole('button', { name: 'Switch to dark theme' }).click();
     await expect(blocked.locator('html')).toHaveAttribute('data-concept', 'graphite');
+  });
+
+  test('the header and the hero are separated by at least 24 px', async ({ page }) => {
+    await page.goto('./');
+    await ready(page);
+    const gap = await page.evaluate(() => document.querySelector('.hero')!.getBoundingClientRect().top - document.querySelector('.site-header')!.getBoundingClientRect().bottom);
+    expect(gap).toBeGreaterThanOrEqual(24);
+    expect(gap).toBeLessThanOrEqual(40);
   });
 
   test('no cookies, sessionStorage or IndexedDB; only own-origin requests; no CSP violations (AC-8, AC-9, AC-10)', async ({ page, context }) => {
@@ -219,7 +229,7 @@ test.describe('search-cards: themes and storage (AC-24, ci-deploy AC-9)', () => 
     await page.goto('./');
     await ready(page);
     await page.getByLabel('Search the marketplace').fill('tool');
-    await page.getByRole('button', { name: 'Dark' }).click();
+    await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click();
     expect([...origins]).toEqual(['http://127.0.0.1:4173']);
     expect(problems).toEqual([]);
     expect(await context.cookies()).toEqual([]);
@@ -269,6 +279,9 @@ test.describe('search-cards: states (EC-1 to EC-5)', () => {
     await expect(page.getByRole('link', { name: 'CONTRIBUTING.md' })).toBeVisible();
     await expect(page.getByLabel('Search the marketplace')).toBeDisabled();
     await expect(cards(page)).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.getByRole('complementary', { name: 'Catalogue filters' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Plugins/ })).toBeDisabled();
   });
 
   test('JavaScript disabled shows the noscript message with a README link (EC-5)', async ({ browser }) => {

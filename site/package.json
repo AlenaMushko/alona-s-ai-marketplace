@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node build/build.ts && vite",
     "build": "node build/build.ts && tsc --noEmit && vite build && node build/output-check.ts",
+    "dev:mock": "node tests/e2e/dev-mock.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && node build/lint-src.ts",
     "test": "vitest run tests/unit tests/build",

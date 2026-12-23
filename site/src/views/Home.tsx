@@ -122,11 +122,16 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
         </StateMessage>
       ) : null}
       {empty ? (
+        <section className="catalogue">
+          <FilterPanel filters={filters} facets={computeFacets([], filters, false)} searching={false} wide={wide} open={open} disabled onToggle={() => setOpen((o) => !o)} onChange={change} />
+          <div className="results">
         <StateMessage icon="box" title="No plugins have been published yet">
           <p>You can still copy the marketplace setup command.</p>
           <CopyCommand command={state.status === 'ready' ? state.loaded.catalog.marketplace.setupCommand : ''} label="Copy marketplace setup command" />
           <p>Want to add one? Read <a href={`https://github.com/${repo}/blob/HEAD/CONTRIBUTING.md`} rel="noopener noreferrer">CONTRIBUTING.md</a>.</p>
         </StateMessage>
+          </div>
+        </section>
       ) : null}
 
       {ready && !empty && loaded ? (
