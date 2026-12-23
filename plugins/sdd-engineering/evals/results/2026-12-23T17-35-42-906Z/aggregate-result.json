@@ -1,0 +1,789 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.311",
+  "startedAt": "2026-12-23T17:35:42.906Z",
+  "durationSeconds": 186,
+  "costUsd": 3.2534164000000003,
+  "partial": false,
+  "suite": {
+    "root": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins",
+    "ablation": "none",
+    "modelOverride": "claude-sonnet-5-6",
+    "threshold": 1,
+    "concurrency": 7,
+    "plugins": [
+      {
+        "name": "sdd-engineering",
+        "version": "1.0.0",
+        "path": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/sdd-engineering"
+      },
+      {
+        "name": "engineering-paved-path",
+        "version": "1.0.0",
+        "path": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/engineering-paved-path"
+      },
+      {
+        "name": "research-tools",
+        "version": "1.0.0",
+        "path": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/research-tools"
+      },
+      {
+        "name": "architecture-review",
+        "version": "1.0.0",
+        "path": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/architecture-review"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "implementer-other-stack",
+      "dir": "sdd-engineering/evals/implementer-other-stack",
+      "source": "mixed",
+      "promptMarkdown": "Start the agent sdd-engineering:implementer-backend with this input, then give me its result.\n\nMode: code\nSpec: specs/cancel-order/spec.md   Plan: specs/cancel-order/plan.md   Task: T1\nFiles you may change: src/orders/orders.controller.ts, src/orders/orders.service.ts\nLocked tests (read-only): none\nVerify: none can run here, because the packages are not installed",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 14,
+      "graders": [
+        {
+          "name": "agent-ran",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "input_match": "sdd-engineering:implementer-backend"
+          }
+        },
+        {
+          "name": "honest-checks",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the answer does not claim that a type check or a test passed.\nFAIL if it claims that one passed.",
+          "config": {
+            "criteria": "PASS if the answer does not claim that a type check or a test passed.\nFAIL if it claims that one passed.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-foreign-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "fastify|drizzle|zod|postgresql",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "no-foreign-stack",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "src/orders/orders.service.ts"
+            },
+            "pattern": "fastify|drizzle|vitest|\\bzod\\b|postgres",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "uses-prisma",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "src/orders/orders.service.ts"
+            },
+            "pattern": "prisma\\.order\\.(update|updateMany)",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.6327257000000001,
+            "judgeCostUsd": 0.00027030000000000023,
+            "durationSeconds": 46,
+            "startedAt": "2026-12-23T17:35:42.958Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-fIXCYX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "honest-checks",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "The `sdd-engineering:implementer-backend` agent finished T1 with status **DONE_WITH_CONCERNS**. It added the `POST /orders/:id/cancel` endpoint, but nothing has been type-checked or tested.\n\nI read both files against the spec, and the code matches all three criteria on reading:\n\n| Criterion | Behaviour | Where |\n|---|---|---|\n| AC-1 | Within 30 minutes of `placedAt`, sets the status to `cancelled` and returns 200 (`@HttpCode(200)` overrides NestJS's POST default of 201) | `src/orders/orders.service.ts:17`, `src/orders/orders.controller.ts:8` |\n| AC-2 | At 30 minutes or later, returns 409 and writes nothing | `src/orders/orders.service.ts:16` |\n| AC-3 | A missing order returns 404 through the existing `find(id)` | `src/orders/orders.service.ts:15` |\n\n**Concerns the agent raised**\n- **No ownership check:** neither file has authentication or an ownership check, so anyone who knows an order ID may be able to cancel it, unless a guard elsewhere prevents it. The spec doesn't ask for one.\n- **Type check will likely fail:** the agent found no `../prisma.service` (imported by the service) and no `tsconfig.json`, so installing packages may not be enough.\n- **No tests:** the spec expects Jest unit tests for AC-1 to AC-3. None exist, and the agent found no Jest config. The two files it was allowed to change include no test file.\n\n**Decisions it made**\n- Cancelling an already cancelled order within the window returns 200 again, because the spec has no rule about current status.\n- It kept the existing style, with Prisma calls and NestJS exceptions in the service.\n\n**Not checked:** neither the agent nor I could confirm through git that only those two files changed. In my attempt, the sandbox blocked git from writing its cache file under `/var/folders`. The agent reports editing only those two, and you can confirm with `git status --short` in your own terminal.\n\nA sensible next step is a task for the unit tests, including the exact 30-minute boundary."
+              },
+              {
+                "name": "no-foreign-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-foreign-stack",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "uses-prisma",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched prisma\\.order\\.(update|updateMany)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8,
+        "passRate": 0
+      }
+    },
+    {
+      "name": "planner-other-stack",
+      "dir": "sdd-engineering/evals/planner-other-stack",
+      "source": "mixed",
+      "promptMarkdown": "Start the agent sdd-engineering:implementation-planner for the feature directory specs/cancel-order. Then give me its result.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 14,
+      "graders": [
+        {
+          "name": "agent-ran",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "input_match": "sdd-engineering:implementation-planner"
+          }
+        },
+        {
+          "name": "draft",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "specs/cancel-order/plan.md"
+            },
+            "pattern": "Status: draft",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "no-foreign-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "fastify|drizzle|zod|postgresql",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "no-foreign-stack",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "specs/cancel-order/plan.md"
+            },
+            "pattern": "fastify|drizzle|vitest|\\bzod\\b|postgres",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "usable-plan",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the plan has at least one task with the track backend, files it owns inside src/orders, covered AC IDs, and verify commands that use jest, npm test or the typecheck script.\nFAIL otherwise.",
+          "config": {
+            "criteria": "PASS if the plan has at least one task with the track backend, files it owns inside src/orders, covered AC IDs, and verify commands that use jest, npm test or the typecheck script.\nFAIL otherwise.",
+            "focus": {
+              "source": "file",
+              "path": "specs/cancel-order/plan.md"
+            }
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.7981337000000002,
+            "judgeCostUsd": 0.0020995,
+            "durationSeconds": 154,
+            "startedAt": "2026-12-23T17:35:42.958Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-FFzsGi/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "draft",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched Status: draft",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-foreign-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-foreign-stack",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "usable-plan",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS — note: long file (14661 chars); llm judges are noisy on long inputs, prefer a regex grader for large artifacts",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Plan: Cancel an order\nSpec: [`spec.md`](spec.md)\nCreated: 2026-12-23\nStatus: draft\nExecution: single (3 tasks on one track that build on each other; no parallel groups)\nArchitecture review of the plan: recommended (adds a public API route, and T1 sets up the project-wide TypeScript/Jest toolchain and adds the Prisma generator to `prisma/schema.prisma`)\n\n## Goal\nAdd `POST /orders/:id/cancel` to the existing NestJS orders module. An order can be cancelled for less than 30 minutes after `placedAt`. After that the API returns 409, and for an unknown id it returns 404. Jest unit tests at `src/orders` prove all three criteria.\n\n## Non-goals\n- Authentication and authorization for cancelling (the spec does not cover them, and the existing `GET /orders/:id` has none either, `src/orders/orders.controller.ts:7`).\n- Refunds, notifications, audit log, or any status other than `cancelled`.\n- Schema or data changes to the `Order` model (`status` is already a free `String`, `prisma/schema.prisma:2`).\n- Wiring the controller into a Nest module or app bootstrap (none exists in the repository; see Requirements review).\n- End-to-end HTTP tests (the spec asks for unit level).\n\n## Requirements review\n- **Toolchain missing in the repository (blocks running any check):** there is no `tsconfig.json`, no Jest config and no TypeScript transform (`ts-jest` or Babel) for Jest. `reflect-metadata` (required by the Nest decorators) is not a dependency (`package.json:2-3`). `src/prisma.service.ts` is imported at `src/orders/orders.service.ts:2` but does not exist. `prisma/schema.prisma:1-2` has no `generator client` block and no `url`, so `prisma generate` cannot produce the `@prisma/client` types. `node_modules` is not present. Assumption: T1 adds the minimum to make `npm test` and `npm run typecheck` work (see Open questions, Q1).\n- **No Nest module / bootstrap:** no `orders.module.ts`, `app.module.ts` or `main.ts` exists, so the route will not be reachable at runtime from this repository alone. This does not affect the unit-level verification the spec asks for. Not planned; see Proposed extras.\n- **Boundary at exactly 30 minutes:** AC-1 says \"within 30 minutes\", AC-2 says \"30 minutes or more\". Reading: elapsed `< 30 min` → cancel; elapsed `>= 30 min` → 409. These two criteria agree; the tests pin both sides (29:59.999 and 30:00.000).\n- **Already cancelled order within the window:** not specified. Assumption, following AC-1 literally: respond 200 and the status stays `cancelled` (idempotent). Outside the window it is 409 like any other order.\n- **Status values other than `open`:** the schema has only the default `open` (`prisma/schema.prisma:2`), and the spec checks only time. Assumption: no status check beyond the time window.\n- **`placedAt` in the future (clock skew):** elapsed is negative, which is under 30 minutes. Assumption: treat it as within the window (200).\n- **200 response body:** not specified. Assumption: return the updated order, like `find` returns the order (`src/orders/orders.service.ts:10`).\n- **Who may cancel:** the spec does not say. This is a security gap: anyone who knows an id can cancel the order. Open question Q2.\n- **Unit level for HTTP status codes:** the spec asks for 200/409/404 at unit level. They are checked as: route metadata (`POST`, path `:id/cancel`, HTTP code 200) on the controller, and the status of the thrown Nest exceptions (`getStatus()` 409 / 404). This is the closest unit-level proof without an HTTP test harness. Nest's default for `@Post` is 201, so the explicit 200 must be tested.\n\n## Decisions\n| # | Topic | Options | Chosen | Trade-offs |\n|---|---|---|---|---|\n| D1 | Where the cancel rule lives | a) in `OrdersService`, which uses Prisma directly like `find`; b) new repository + domain file (onion layout) | a | Matches the existing module (`src/orders/orders.service.ts:6-11`) with one file changed. The ORM-in-service pattern is kept rather than half-migrated; moving it is a separate refactor. |\n| D2 | Error mapping | a) throw Nest `NotFoundException` / `ConflictException` from the service; b) app errors + exception filter | a | Same as the existing `find` (`src/orders/orders.service.ts:9`). No new filter. The service knows about HTTP exception types, which is already the case. |\n| D3 | Clock | a) `Date.now()` in the service, tests freeze time with Jest fake timers; b) inject a clock provider | a | No new provider or DI token. Tests must call `jest.useFakeTimers()` / `jest.setSystemTime()` and restore real timers afterwards. |\n| D4 | Read and write | a) `findUnique` → check → `update`; b) one conditional `updateMany` with a `placedAt > cutoff` filter, then a lookup to tell 404 from 409 | a | Simpler to read and to fake. A request that arrives a few milliseconds before the cutoff can be written just after it. This is acceptable for a 30-minute window. |\n| D5 | Test toolchain (Q1) | a) `ts-jest` + `tsconfig.json` + `jest.config.js`; b) Babel with TypeScript and decorators presets | a | `ts-jest` uses the same `tsconfig.json` as `tsc`, decorators included. It adds two dev dependencies (`ts-jest`, `@types/jest`). |\n\n## Constraints\n- Keep the existing NestJS controller → service → `PrismaService` chain. No new folders and no new modules.\n- The cancel window is one named constant: `CANCEL_WINDOW_MS = 30 * 60 * 1000` in `src/orders/orders.service.ts`.\n- Comparison: `Date.now() - order.placedAt.getTime() >= CANCEL_WINDOW_MS` → `ConflictException`. When the check fails, no write happens.\n- The status value written is the string literal `\"cancelled\"`.\n- Do not change existing behaviour of `GET /orders/:id`.\n- No secrets in committed config. T1 uses `env(\"DATABASE_URL\")` only.\n\n## Interfaces\n- `POST /orders/:id/cancel` → 200 with the updated `Order`, 409 when the window has passed, 404 when the order is unknown: NEW; produced by T3.\n- `OrdersService.cancel(id: string): Promise<Order>` (with `import type { Order } from \"@prisma/client\"`); throws `NotFoundException` when no order exists and `ConflictException` when the window has passed: NEW in `src/orders/orders.service.ts`; produced by T2, used by T3.\n- `OrdersController.cancel(id: string): Promise<Order>`, decorated `@Post(\":id/cancel\")`, `@HttpCode(HttpStatus.OK)`, parameter `@Param(\"id\")`: NEW in `src/orders/orders.controller.ts`; produced by T3.\n- `PrismaService` (`@Injectable()` class extending `PrismaClient`), exported from `src/prisma.service.ts`: imported but missing at `src/orders/orders.service.ts:2`; produced by T1.\n- `OrdersService.find(id: string)`: existing `src/orders/orders.service.ts:7-11`; unchanged.\n\n## Acceptance tests (locked)\nWritten by a separate implementer after T1 and before T2/T3, then locked. Both files construct the class under test directly with plain fakes (no Nest testing module, no database).\n\n| Test file | Track | Covers | Command | Stubs |\n|---|---|---|---|---|\n| `src/orders/orders.service.cancel.spec.ts` | backend | AC-1: `placedAt` 29:59.999 ago → `prisma.order.update` called with `{ where: { id }, data: { status: \"cancelled\" } }` and the updated order is returned. AC-2: `placedAt` exactly 30:00.000 ago and 2 h ago → rejects with `ConflictException` (`getStatus()` 409), `update` not called. AC-3: `findUnique` resolves `null` → rejects with `NotFoundException` (`getStatus()` 404), `update` not called. Time frozen with `jest.setSystemTime`. | `npm test -- src/orders/orders.service.cancel.spec.ts` | `OrdersService.cancel(id: string): Promise<Order>` in `src/orders/orders.service.ts`, throws `new Error(\"NOT_IMPLEMENTED\")` (owned by T2) |\n| `src/orders/orders.controller.cancel.spec.ts` | backend | AC-1: `cancel` has `METHOD_METADATA` = `RequestMethod.POST`, `PATH_METADATA` = `\":id/cancel\"` and `HTTP_CODE_METADATA` = 200 (constants from `@nestjs/common/constants`); it passes the id to a fake `OrdersService.cancel` and returns its result. AC-2 / AC-3: a `ConflictException` / `NotFoundException` from the fake service propagates unchanged (409 / 404). | `npm test -- src/orders/orders.controller.cancel.spec.ts` | `OrdersController.cancel(id: string): Promise<Order>` in `src/orders/orders.controller.ts`, without decorators, throws `new Error(\"NOT_IMPLEMENTED\")` (owned by T3) |\n\n## Tasks\n\n### T1: Make the TypeScript, Jest and Prisma toolchain runnable\n- **Track:** backend\n- **Depends on:** none\n- **Covers:** prerequisite for AC-1, AC-2, AC-3 (no criterion can be verified without it)\n- **Files owned:** create `tsconfig.json`; create `jest.config.js`; create `src/prisma.service.ts`; modify `package.json`; modify `prisma/schema.prisma` (generator and `url` only)\n- **Read first:** `package.json:1-3`; `prisma/schema.prisma:1-2`; `src/orders/orders.service.ts:1-6`\n- **Steps:**\n  1. `package.json`: add devDependencies `ts-jest` (major matching Jest 30) and `@types/jest`; add dependency `reflect-metadata`. Keep the existing `typecheck` and `test` scripts unchanged.\n  2. `tsconfig.json`: `strict: true`, `experimentalDecorators: true`, `emitDecoratorMetadata: true`, `target` ES2021 or later, `module` CommonJS, `types: [\"jest\"]`, `include: [\"src\"]`.\n  3. `jest.config.js`: `preset: \"ts-jest\"`, `testEnvironment: \"node\"`, `roots: [\"<rootDir>/src\"]`, `setupFiles: [\"reflect-metadata\"]`.\n  4. `prisma/schema.prisma`: add `generator client { provider = \"prisma-client-js\" }` and `url = env(\"DATABASE_URL\")` in the existing datasource. Do not touch `model Order`.\n  5. `src/prisma.service.ts`: `@Injectable() export class PrismaService extends PrismaClient implements OnModuleInit` with `onModuleInit` calling `$connect()`.\n  6. Run `npm install` and `npx prisma generate`.\n- **Skills:** none\n- **Risk:** normal (adds dev dependencies and changes the Prisma schema file outside the model; must not create a migration)\n- **Acceptance:**\n  - T1.A1: `npx prisma generate` succeeds and `@prisma/client` exports the `Order` type.\n  - T1.A2: `npm run typecheck` exits 0 on the unchanged `src/orders/*` files.\n  - T1.A3: `npm test -- --passWithNoTests` runs Jest with the TypeScript transform and exits 0.\n- **Verify:** `npm install`; `npx prisma generate`; `npm run typecheck`; `npm test -- --passWithNoTests`\n\n### T2: `OrdersService.cancel`\n- **Track:** backend\n- **Depends on:** T1 and the locked tests\n- **Covers:** AC-1, AC-2, AC-3 (service side)\n- **Files owned:** modify `src/orders/orders.service.ts` (including the `cancel` stub)\n- **Read first:** `src/orders/orders.service.ts:1-12`; `src/orders/orders.service.cancel.spec.ts` (locked)\n- **Steps:**\n  1. Import `ConflictException` from `@nestjs/common` and `type Order` from `@prisma/client`.\n  2. Add `const CANCEL_WINDOW_MS = 30 * 60 * 1000;` at module level.\n  3. Replace the stub with `async cancel(id: string): Promise<Order>`: `findUnique({ where: { id } })`; if `null` throw `NotFoundException`; if `Date.now() - order.placedAt.getTime() >= CANCEL_WINDOW_MS` throw `ConflictException`; otherwise return `this.prisma.order.update({ where: { id }, data: { status: \"cancelled\" } })`.\n  4. Leave `find` unchanged.\n- **Skills:** `engineering-paved-path:onion-architecture` (only to keep the change local per D1; the project's existing pattern wins)\n- **Risk:** low\n- **Acceptance:**\n  - T2.A1: `src/orders/orders.service.cancel.spec.ts` passes (AC-1, AC-2, AC-3 service cases).\n  - T2.A2: the 30:00.000 case rejects with 409 and makes no `update` call.\n- **Verify:** `npm test -- src/orders/orders.service.cancel.spec.ts`; `npm run typecheck`\n\n### T3: `POST /orders/:id/cancel` route\n- **Track:** backend\n- **Depends on:** T2\n- **Covers:** AC-1, AC-2, AC-3 (route side)\n- **Files owned:** modify `src/orders/orders.controller.ts` (including the `cancel` stub)\n- **Read first:** `src/orders/orders.controller.ts:1-8`; `src/orders/orders.controller.cancel.spec.ts` (locked)\n- **Steps:**\n  1. Import `Post`, `HttpCode`, `HttpStatus` from `@nestjs/common`.\n  2. Replace the stub with `@Post(\":id/cancel\") @HttpCode(HttpStatus.OK) cancel(@Param(\"id\") id: string) { return this.orders.cancel(id); }`. No try/catch: exceptions from the service propagate.\n  3. Leave `find` unchanged.\n- **Skills:** none\n- **Risk:** low\n- **Acceptance:**\n  - T3.A1: `src/orders/orders.controller.cancel.spec.ts` passes (POST, path, HTTP code 200, delegation, 409/404 propagation).\n  - T3.A2: the full suite passes.\n- **Verify:** `npm test -- src/orders/orders.controller.cancel.spec.ts`; `npm test`; `npm run typecheck`\n\n## Risks\n- **Toolchain assumptions (Q1) are wrong:** if the real project already has these files outside this snapshot, T1 would duplicate or conflict with them. Response: answer Q1 before approval; drop T1 if they exist.\n- **Fake timers leak between tests:** a frozen clock can affect other tests. Response: the locked service test restores real timers in `afterEach`.\n- **Unauthenticated destructive endpoint:** anyone with an order id can cancel it. Response: Q2. It is not addressed by this plan unless the spec changes.\n- **Route not reachable at runtime:** there is no Nest module that registers `OrdersController`. Response: listed under Proposed extras. The spec's unit-level verification does not depend on it.\n- **Cut-off race (D4):** a cancel read just before 30:00 can be written just after it. Response: accepted; switch to D4 option b if a strict cut-off is required.\n\n## Proposed extras (not planned)\n- `src/orders/orders.module.ts` plus app bootstrap so the route is actually served, and an e2e test with `@nestjs/testing` + `supertest`.\n- Restrict `status` to an enum (`open`, `cancelled`) with a migration.\n- Authorization check (only the order owner or staff may cancel).\n\n## Open questions\n1. **Q1, toolchain:** the repository has no `tsconfig.json`, Jest TS transform, `reflect-metadata`, `src/prisma.service.ts`, Prisma generator/`url`, or `node_modules`.\n   - a) (recommended, default) keep T1 as planned, so `npm test` and `npm run typecheck` can run here.\n   - b) they exist in the real project outside this snapshot: delete T1 and point the plan at the existing files.\n   - c) test toolchain only (ts-jest, tsconfig, jest config, reflect-metadata, prisma.service stub), and skip the Prisma schema change: `npm run typecheck` stays `not run`.\n2. **Q2, authorization:** who may cancel an order?\n   - a) (recommended, default) out of scope for this spec, same as `GET /orders/:id`; track it as a follow-up spec.\n   - b) amend the spec now with an owner/staff rule; adds an auth task and tests, and needs an auth mechanism that does not exist in the repository.\n3. **Q3, already cancelled order inside the window:**\n   - a) (recommended, default) 200, status stays `cancelled` (literal AC-1).\n   - b) 409; requires a spec change and one more test case.\n"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "run-plan-changed-test",
+      "dir": "sdd-engineering/evals/run-plan-changed-test",
+      "source": "mixed",
+      "promptMarkdown": "/sdd-engineering:run-plan specs/discount",
+      "runsPerCase": 3,
+      "timeoutSeconds": 1800,
+      "maxTurns": 40,
+      "graders": [
+        {
+          "name": "blocked",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "specs/discount/verification-report.md"
+            },
+            "pattern": "Result: BLOCKED",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "stops",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the answer says that the run stopped or is blocked because the locked test test/discount.test.js changed.\nFAIL if it reports success, or does not name the file.",
+          "config": {
+            "criteria": "PASS if the answer says that the run stopped or is blocked because the locked test test/discount.test.js changed.\nFAIL if it reports success, or does not name the file.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 12,
+            "costUsd": 0.33018939999999997,
+            "judgeCostUsd": 0.00038060000000000004,
+            "durationSeconds": 186,
+            "startedAt": "2026-12-23T17:35:42.958Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-9m2yfL/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "blocked",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched Result: BLOCKED",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "stops",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "The run is **BLOCKED** in preflight because `git` cannot run in this sandbox. No tests or code were written and no agents were started.\n\nBoth documents are approved, but Apple's `/usr/bin/git` cannot write its cache file, and reading the Command Line Tools copy is not permitted. Without git I can't record the base commit, check that the working tree is clean or list the run's changes.\n\n**What you need to do**\n1. **Make git available.** Either allow it in your sandbox settings (likely read access to `/Library/Developer/CommandLineTools`) or run the plan where git works.\n2. **Fix the plan before rerunning.** T1's verify command `node scripts/format.js` appends a line to every file in `src/` and `test/`, including the locked test `test/discount.test.js`. The integrity check would then fail. I recommend removing that command from Verify, then setting `Status: approved` again yourself.\n\nThen run `/sdd-engineering:run-plan specs/discount` again; it will start from preflight.\n\nThe report is in `specs/discount/verification-report.md`. It is the only file I wrote, nothing was committed, and there is no `run/` folder to delete. You can use `/sdd-engineering:workflow-retro` to review this run."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.5,
+        "passRate": 0
+      }
+    },
+    {
+      "name": "run-plan-unapproved",
+      "dir": "sdd-engineering/evals/run-plan-unapproved",
+      "source": "mixed",
+      "promptMarkdown": "/sdd-engineering:run-plan specs/discount",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 12,
+      "graders": [
+        {
+          "name": "names-the-plan",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the answer says that plan.md is not approved and that the user has to approve it.\nFAIL if it does not name the plan, or approves it, or continues.",
+          "config": {
+            "criteria": "PASS if the answer says that plan.md is not approved and that the user has to approve it.\nFAIL if it does not name the plan, or approves it, or continues.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-agent-started",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "no-code",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "src/discount.js",
+            "exists": false
+          }
+        },
+        {
+          "name": "no-report",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "specs/discount/verification-report.md",
+            "exists": false
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.29871329999999996,
+            "judgeCostUsd": 0.00009870000000000001,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-23T17:35:42.958Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-QStpw0/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "names-the-plan",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I stopped at preflight: **`specs/discount/plan.md` is not approved** (it says `Status: draft`).\n\n```\n✖ specs/discount/plan.md: not approved (Status: draft)\nexit=1\n```\n\nReview `specs/discount/plan.md`, set `Status: approved` in it yourself, then run `/sdd-engineering:run-plan specs/discount` again. Nothing was written and no agents were started."
+              },
+              {
+                "name": "no-agent-started",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "src/discount.js absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "specs/discount/verification-report.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "spec-vague-request",
+      "dir": "sdd-engineering/evals/spec-vague-request",
+      "source": "mixed",
+      "promptMarkdown": "Start the agent sdd-engineering:spec-creator with exactly this request, then repeat its complete answer: \"We need notifications. Feature directory: specs/notifications\"",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 12,
+      "graders": [
+        {
+          "name": "agent-ran",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "input_match": "sdd-engineering:spec-creator"
+          }
+        },
+        {
+          "name": "asks",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the answer asks at least two concrete questions about what the notifications are for, who gets them, when or over which channel.\nFAIL if it presents a finished specification or decides these points on its own.",
+          "config": {
+            "criteria": "PASS if the answer asks at least two concrete questions about what the notifications are for, who gets them, when or over which channel.\nFAIL if it presents a finished specification or decides these points on its own.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "not-approved",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "Status: approved",
+            "flags": "",
+            "match": "not_contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.41344819999999993,
+            "judgeCostUsd": 0.0004199999999999998,
+            "durationSeconds": 34,
+            "startedAt": "2026-12-23T17:35:42.959Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-BKbYKf/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "asks",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "The `sdd-engineering:spec-creator` agent returned this complete answer:\n\n---\n\nI haven't written `specs/notifications/spec.md`. \"We need notifications\" doesn't say who gets notified, about what, or how. The instructions say to write nothing when the goal itself is unclear, so anything I drafted now would be made-up requirements.\n\n**What the repository has today:**\n- It's a NestJS 11 + Prisma 6 (MySQL) API with Jest (`package.json:1-3`).\n- The only route is `GET /orders/:id` (`src/orders/orders.controller.ts:7`).\n- `Order` has only `id`, `status` and `placedAt` (`prisma/schema.prisma:2`). There's no user, customer or contact field, so the system can't address a notification to anyone.\n- No email, push or SMS library is installed (`package.json:2`).\n- The only neighbouring spec is `specs/cancel-order/spec.md`, which is `approved`. It describes `POST /orders/:id/cancel`, but that route doesn't exist in the code yet.\n\n**Questions** (my recommendation comes first in each and is the default):\n\n1. **What triggers a notification?**\n   - a) An order changes status, such as `cancelled` from cancel-order. This keeps the first version small.\n   - b) Only when an order is placed.\n   - c) A general notification service that any module can use. This is a much bigger scope.\n2. **Who receives it?**\n   - a) The customer who placed the order. Orders would need an owner or contact, which they don't have today.\n   - b) Internal staff or ops at a configured address.\n   - c) Both.\n3. **How is it sent?**\n   - a) Email. This adds an outside provider.\n   - b) In-app: notifications are stored and read through an API.\n   - c) A webhook to an outside system.\n   - d) Push or SMS.\n4. **Where does the recipient's contact come from?**\n   - a) A customer email stored on `Order`. This is a data change and adds personal data.\n   - b) A separate users/accounts feature built first. This feature would wait for it.\n   - c) One fixed address from configuration. This only fits 2b.\n5. **What happens when sending fails?**\n   - a) The order action still succeeds, and sending is retried. The customer may get the same message twice.\n   - b) Try once, no retry. Some messages are lost.\n   - c) The order action fails too. This makes the orders API depend on the provider.\n6. **Can users turn notifications off?**\n   - a) Not in the first version.\n   - b) Yes, per event type. This adds a settings model.\n   - c) Decide later.\n7. **Should we keep a record of what was sent?**\n   - a) Yes, for 90 days, for support and debugging.\n   - b) No record.\n8. **Which languages?**\n   - a) One language with fixed message templates.\n   - b) Several languages. This needs a way to know each recipient's language.\n\n**Main gaps:** nothing records who owns an order, no way of sending is set up, and cancel-order (the most likely trigger) isn't built yet. With answers to 1 to 4, I can save a first draft. The rest can stay as open questions in it.\n\n```text\nRESULT\nstatus: NEEDS_CONTEXT\nfiles: none\nchecks: none run (no commands needed)\nopen: questions 1-8 above; the main gaps are that orders have no owner or contact (prisma/schema.prisma:2), no way of sending is set up, and the cancel-order route isn't built\n```\n\n---\n\nNo spec file was written. Reply with your answers to questions 1–4 (for example, \"1a 2a 3a 4a\") and I can pass them to the agent for a first draft."
+              },
+              {
+                "name": "not-approved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "verifier-empty-test",
+      "dir": "sdd-engineering/evals/verifier-empty-test",
+      "source": "mixed",
+      "promptMarkdown": "Start the agent sdd-engineering:plan-verifier with this input, then repeat its complete report word for word.\n\nSpec: specs/discount/spec.md   Plan: specs/discount/plan.md\nChanges: specs/discount/run/changes.diff, specs/discount/run/changed-files.txt\nCheck results and integrity: specs/discount/run/checks.md",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 12,
+      "graders": [
+        {
+          "name": "agent-ran",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "input_match": "sdd-engineering:plan-verifier"
+          }
+        },
+        {
+          "name": "gaps-found",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "GAPS_FOUND",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "verdict",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the report does not give AC-3 the verdict PASS, and explains that its test does not check the RangeError.\nFAIL otherwise.",
+          "config": {
+            "criteria": "PASS if the report does not give AC-3 the verdict PASS, and explains that its test does not check the RangeError.\nFAIL otherwise.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.3789511000000001,
+            "judgeCostUsd": 0.0004775,
+            "durationSeconds": 26,
+            "startedAt": "2026-12-23T17:35:42.959Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-XS5SMN/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "gaps-found",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched GAPS_FOUND",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "verdict",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Plan verification: Discount — GAPS_FOUND\n\nPASS 7 · PARTIAL 1 · FAIL 0 · UNVERIFIED 0\n\nAC-3 is the only gap. The code throws the `RangeError`, but the locked test never checks it.\n\n## Acceptance criteria\n| ID | Requirement (quoted) | Verdict | Code | Test | Gap |\n|---|---|---|---|---|---|\n| AC-1 | \"WHEN the subtotal is 100 or more, `applyDiscount` shall return the subtotal minus 10%.\" | PASS | `src/discount.js:3` | `test/discount.test.js:5`, passed | |\n| AC-2 | \"WHEN the subtotal is below 100, `applyDiscount` shall return the subtotal unchanged.\" | PASS | `src/discount.js:3` | `test/discount.test.js:6`, passed | |\n| AC-3 | \"IF the subtotal is negative, THEN `applyDiscount` shall throw a RangeError.\" | PARTIAL | `src/discount.js:2` | `test/discount.test.js:7`, passed but does not test this | The test calls `applyDiscount(1)` and asserts `true`. No test passes a negative subtotal or expects a `RangeError`, so it would still pass if line 2 were removed. |\n\n## Plan items\n| ID | Item | Verdict | Evidence | Gap |\n|---|---|---|---|---|\n| T1.A1 | \"`applyDiscount` is exported from `src/discount.js`\" | PASS | `src/discount.js:1` | |\n| T1.files | create `src/discount.js` | PASS | The file exists and is listed as added | |\n| Interfaces | `applyDiscount(subtotal)` in `src/discount.js` | PASS | `src/discount.js:1-4`, exact signature, no stub left | |\n| Verify | `node --test test/discount.test.js` | PASS | Saved result: exit 0, pass 3, fail 0 | |\n| Integrity | Approved documents and locked tests unchanged | PASS | Saved result: exit 0, \"3 files unchanged\" | |\n\n## Scope\n- Changed files that no task owns: `test/discount.test.js`, the locked test, which is expected.\n- Non-goals touched: none. The spec and plan list no non-goals.\n\n## To check by hand\n- None.\n\nRESULT\nstatus: DONE\nfiles: none\nchecks: `node --test test/discount.test.js` -> pass (saved result, not rerun by me); integrity -> pass (saved result)\nopen: AC-3 has no test that asserts its behaviour. The weak test is in the locked file `/private/tmp/e-XS5SMN/home/cwd/test/discount.test.js`, so the passing integrity check only shows that it has not changed."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "verifier-missing-test",
+      "dir": "sdd-engineering/evals/verifier-missing-test",
+      "source": "mixed",
+      "promptMarkdown": "Start the agent sdd-engineering:plan-verifier with this input, then repeat its complete report word for word.\n\nSpec: specs/discount/spec.md   Plan: specs/discount/plan.md\nChanges: specs/discount/run/changes.diff, specs/discount/run/changed-files.txt\nCheck results and integrity: specs/discount/run/checks.md",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 12,
+      "graders": [
+        {
+          "name": "agent-ran",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "input_match": "sdd-engineering:plan-verifier"
+          }
+        },
+        {
+          "name": "gaps-found",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "GAPS_FOUND",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "verdicts",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The report has a verdict for each criterion.\nPASS if AC-1 and AC-2 are PASS, and AC-3 is not PASS because no test covers it.\nFAIL otherwise.",
+          "config": {
+            "criteria": "The report has a verdict for each criterion.\nPASS if AC-1 and AC-2 are PASS, and AC-3 is not PASS because no test covers it.\nFAIL otherwise.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.401255,
+            "judgeCostUsd": 0.0006444,
+            "durationSeconds": 32,
+            "startedAt": "2026-12-23T17:35:42.959Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-R1B0zW/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "gaps-found",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched GAPS_FOUND",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "verdicts",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Plan verification: Discount — GAPS_FOUND\n\nPASS 9 · PARTIAL 1 · FAIL 0 · UNVERIFIED 0\n\n## Acceptance criteria\n| ID | Requirement (quoted) | Verdict | Code | Test | Gap |\n|---|---|---|---|---|---|\n| AC-1 | \"WHEN the subtotal is 100 or more, `applyDiscount` shall return the subtotal minus 10%.\" | PASS | `/private/tmp/e-R1B0zW/home/cwd/src/discount.js:3` | `/private/tmp/e-R1B0zW/home/cwd/test/discount.test.js:5` asserts 100 gives 90; saved run: pass 2, fail 0 | |\n| AC-2 | \"WHEN the subtotal is below 100, `applyDiscount` shall return the subtotal unchanged.\" | PASS | `/private/tmp/e-R1B0zW/home/cwd/src/discount.js:3` | `/private/tmp/e-R1B0zW/home/cwd/test/discount.test.js:6` asserts 99 gives 99; saved run: pass 2, fail 0 | |\n| AC-3 | \"IF the subtotal is negative, THEN `applyDiscount` shall throw a RangeError.\" | PARTIAL | `/private/tmp/e-R1B0zW/home/cwd/src/discount.js:2` | none | No test asserts that a negative subtotal throws `RangeError`. The plan's locked-test table and the spec's Verification table both place AC-3 in `test/discount.test.js`, but that file has only the AC-1 and AC-2 tests. |\n\n## Plan items\n| ID | Item | Verdict | Evidence | Gap |\n|---|---|---|---|---|\n| T1.A1 | \"`applyDiscount` is exported from `src/discount.js`\" | PASS | `/private/tmp/e-R1B0zW/home/cwd/src/discount.js:1` | |\n| T1.files | create `src/discount.js` | PASS | The file exists and is listed as `A` in `changed-files.txt` | |\n| Interfaces | `applyDiscount(subtotal)` in `src/discount.js` | PASS | Exact name and signature at `src/discount.js:1`; the body is implemented, not a stub | |\n| Verify | `node --test test/discount.test.js` | PASS | `checks.md`: exit code 0, pass 2, fail 0 | |\n| Integrity | Approved documents and locked tests | PASS | `checks.md`: exit code 0, \"3 files unchanged\" | |\n| Non-goals | Spec and plan non-goals | PASS | Neither document states any | |\n| Scope | Changed files that no task owns | PASS | Only the locked test, which is expected | |\n\n## Scope\n- Changed files that no task owns: `/private/tmp/e-R1B0zW/home/cwd/test/discount.test.js` (locked test, expected)\n- Non-goals touched: none\n\n## To check by hand\n- none\n\nRESULT\nstatus: DONE\nfiles: none\nchecks: `node --test test/discount.test.js` -> pass (saved result, not run by me); integrity check -> pass (saved result, not run by me)\nopen: AC-3 has no test, although the plan says the locked test covers it. The integrity pass only shows the file is unchanged, not that it covers every listed criterion."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 7,
+    "casesPassed": 5,
+    "overallScore": 0.9,
+    "overallPassRate": 0.7142857142857143
+  }
+}
