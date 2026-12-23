@@ -1,0 +1,7 @@
+# Claude Code and gitleaks versions are pinned in workflows/validate.yml and updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
