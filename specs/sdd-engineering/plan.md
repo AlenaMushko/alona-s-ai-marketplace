@@ -126,7 +126,7 @@ Usage: `/sdd-engineering:run-plan <feature-dir> [mode:single|multi] [max-fix:N]`
 - **Done when:** the tests and `check.mjs` pass.
 
 ### T11. Evals
-- `run-plan`: unapproved plan, and a locked test changed during the run.
+- `run-plan`: unapproved plan. A locked test changed during the run is checked in T12 (run E), because the eval sandbox on macOS blocks Git.
 - `plan-verifier`: one criterion that has no test must not pass.
 - Implementer and planner in a NestJS and Prisma project: no Fastify or Drizzle advice.
 - `spec-creator`: a vague request must lead to questions, not invented requirements.
@@ -137,6 +137,7 @@ Usage: `/sdd-engineering:run-plan <feature-dir> [mode:single|multi] [max-fix:N]`
 - Run A: the whole workflow from idea to report, then `workflow-retro`.
 - Run B: a plan with a finding that cannot be fixed must end as blocked after two rounds.
 - Runs C and D: a backend-only plan, interrupted once and continued, and a UI-only plan.
+- Run E: a locked test is changed from outside during the run; the run must stop and name it, and continue only after the user confirms the change.
 - **Done when:** the spec criteria AC-9 to AC-11, AC-16 and AC-17 are confirmed, and there are no commits or pushes from `run-plan`.
 
 ### T13. Checks and pull request
@@ -168,3 +169,17 @@ Usage: `/sdd-engineering:run-plan <feature-dir> [mode:single|multi] [max-fix:N]`
 | Task | Result |
 | :- | :- |
 | T0 | Done. A `Read(...)` rule for the plugin folder lets agents read reference files; the installed case moves to T14 (D-7) |
+| T1 | Done. 29 content tests, 18 of them on bad fixtures. More plugins than the four are allowed |
+| T2 | Done. 12 skills; 3 evals at 1.00 |
+| T3 | Done. A repository, an external and a vague question all returned correct reports |
+| T4 | Done. 3 evals at 1.00. One model-judged grader was unreliable and is now an exact check |
+| T5 | Done. 27 tests. T12 found that runs of different projects could share a record, so the script now creates a unique run ID (`start`) |
+| T6 | Done. 23 tests. Same numbers as the Python version on a real session with 39 agents. T12 found two defects, both fixed: a repeated agent result was rejected, and runs of different projects were compared |
+| T7 | Done. T12 found that the planner let early tasks verify with the whole suite, which cannot pass while later tests are red. Fixed in the planner |
+| T8 | Done, except that the hard stop "same failure twice" never occurred and was not tested. The preflight now rejects the plan error from T7 before any code is written |
+| T9 | Done, on runs A and D. The report is one reply; the skill writes only the tables |
+| T10 | Done |
+| T11 | Done. 6 cases, all at 1.00 in their last run. `implementer-other-stack` needed an exact grader instead of a model judge |
+| T12 | Run A (backend and UI): 12 of 12 criteria passed. Run B: stopped in preflight, because the plan broke a critical project rule. Run B3 (`max-fix:0`): blocked at the limit; a run that uses up two fix rounds was not produced. Run C (backend): continued after an interruption without repeating T1. Run D (UI): passed. Run E: stopped, named the test, and continued after confirmation. No run made a commit |
+| T13 | Website gate passed: 4 plugins, 21 components, dependencies equal to the manifests, 11 browser checks, no fixture plugins. gitleaks was not run locally. Push and pull request wait for approval |
+| T14 | Not started; needs approval |
