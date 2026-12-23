@@ -23,20 +23,22 @@ describe('search-cards/AC-21 filters', () => {
       expect(filterEntries(entries, f({ types: TYPE_ORDER }), searching)).toHaveLength(entries.length);
     }
   });
-  it('no selected filters makes every entry eligible, with or without a query', () => {
-    for (const searching of [false, true]) expect(filterEntries(entries, CLEARED, searching)).toHaveLength(entries.length);
+  it('Clear all selects no filter and every type is eligible; unchecking every type lists nothing', () => {
+    for (const searching of [false, true]) {
+      expect(filterEntries(entries, CLEARED, searching)).toHaveLength(entries.length);
+      expect(filterEntries(entries, f({ types: [] }), searching)).toEqual([]);
+    }
     expect(filtersActive(CLEARED)).toBe(false);
+    expect(filtersActive(f({ types: [] }))).toBe(true);
   });
-  it('toggling starts from the boxes shown; unchecking the last type clears the selection and lists everything', () => {
+  it('toggling starts from the boxes shown; All checks or unchecks every type', () => {
     const two = toggleType(INITIAL, false, 'skill');
     expect(two.types).toEqual(['plugin', 'skill']);
     expect(toggleType(two, false, 'plugin').types).toEqual(['skill']);
-    const none = toggleType(f({ types: ['skill'] }), false, 'skill');
-    expect(none.types).toEqual([]);
-    expect(filterEntries(entries, none, false)).toHaveLength(entries.length);
+    expect(toggleType(f({ types: ['skill'] }), false, 'skill').types).toEqual([]);
     expect(toggleType(INITIAL, false, 'all').types).toEqual(TYPE_ORDER);
-    expect(toggleType(f({ types: TYPE_ORDER }), false, 'all').types).toEqual([]);
-    expect(toggleType(INITIAL, true, 'agent').types).toEqual(TYPE_ORDER.filter((t) => t !== 'agent'));
+    expect(toggleType(CLEARED, false, 'all').types).toEqual([]);
+    expect(toggleType(INITIAL, true, 'agent').types).toEqual(TYPE_ORDER.filter((x) => x !== 'agent'));
   });
   it('keywords and authors: any value within a group, every group must match; components inherit', () => {
     expect(names(filterEntries(entries, f({ keywords: ['git', 'review'] }), false))).toEqual(['code-review', 'git-helper']);
@@ -50,14 +52,14 @@ describe('search-cards/AC-21 filters', () => {
     expect(c.keywords.find(([k]) => k === 'writing')).toBeUndefined();
     expect(c.authors).toEqual([['Alice', 2], ['Bob', 1]]);
   });
-  it('Clear all removes every filter without selecting Plugins; it is unavailable once everything is cleared', () => {
+  it('Clear all never selects Plugins; it is unavailable once everything is cleared', () => {
     const active = f({ types: ['skill', 'hook'], keywords: ['git'], authors: ['Bob'] });
     expect(activeCount(active)).toBe(4);
     expect(filtersActive(active)).toBe(true);
     expect(isCleared(active)).toBe(false);
     expect(isCleared(CLEARED)).toBe(true);
     expect(isCleared(INITIAL)).toBe(false);
-    expect(activeCount(INITIAL)).toBe(0);
+    expect(activeCount(CLEARED)).toBe(0);
     expect(effectiveTypes(CLEARED, false)).toEqual(TYPE_ORDER);
   });
 });

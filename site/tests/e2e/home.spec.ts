@@ -79,19 +79,17 @@ test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
     await box(/^Skills/).uncheck();
     await expect(box(/^Plugins/)).not.toBeChecked();
     await expect(box(/^Skills/)).not.toBeChecked();
-    expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].length).toBeGreaterThan(2); // nothing selected: every type is eligible
-    await expect(page.getByRole('heading', { name: 'No matching results' })).toHaveCount(0);
+    await expect(cards(page)).toHaveCount(0); // no type selected: nothing is listed
+    await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible();
+    await page.locator('.state-actions').getByRole('button', { name: 'Clear filters' }).click();
+    await expect(box(/^All/)).toBeChecked();
+    expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].length).toBeGreaterThan(2);
     await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
-    await box(/^Plugins/).check();
-    await box(/^Skills/).check();
+    await box(/^Skills/).uncheck();
+    await expect(page.getByRole('button', { name: 'Clear all' })).toBeEnabled();
     await page.getByRole('button', { name: 'Clear all' }).click();
-    await expect(box(/^Plugins/)).not.toBeChecked();
-    await expect(box(/^Skills/)).not.toBeChecked();
-    expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].length).toBeGreaterThan(1);
-    await box(/^All/).check();
-    await expect(cards(page).locator('.badge:not(.type-plugin)').first()).toBeVisible();
-    await expect(box(/^Agents/)).toBeChecked();
-    await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(box(/^All/)).toBeChecked();
+    await expect(box(/^Skills/)).toBeChecked();
     await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
   });
 
@@ -346,7 +344,7 @@ test.describe('search-cards: states (EC-1 to EC-5)', () => {
     await page.locator('.state-actions').getByRole('button', { name: 'Clear filters' }).click();
     await expect(page.getByLabel('Search the marketplace')).toHaveValue('zzzzqqqq');
     await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
-    await expect(page.getByRole('checkbox', { name: /^Plugins/ })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /^All/ })).toBeChecked();
     await page.locator('.state-actions').getByRole('button', { name: 'Clear search' }).click();
     expect(await cards(page).count()).toBeGreaterThan(0);
     await expect(page.getByRole('heading', { name: 'No matching results' })).toHaveCount(0);

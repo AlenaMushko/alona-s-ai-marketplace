@@ -208,7 +208,7 @@ To be added when the spec is applied (the prototype does not do these): `<html l
 | D8 | Browsing lists plugins; searching without an explicit Type covers every type; an explicit Type constrains; "Copy install" always targets the parent plugin | Prototype's mixed default list is not followed |
 | D9 | Missing states are completed in the same design system | See next section |
 
-Rule for D8 (`search-cards/AC-21`): until the visitor picks a Type, browsing lists plugins (Plugins reads checked) and searching covers every type (All reads checked). Selecting one or several types constrains both. Selecting none, or using Clear all or Clear filters, means no filter: every type is eligible and no box is checked. The query is kept. Per-type counts count every document.
+Rule for D8 (`search-cards/AC-21`): until the visitor picks a Type, browsing lists plugins (Plugins reads checked) and searching covers every type (All reads checked). An explicit selection is exact: one or several types list those types, and unchecking every type lists nothing ("No matching results"). "Clear all" and "Clear filters" remove keywords and authors and check every type (All), so every entry is listed; the query is kept. Per-type counts count every document.
 
 ## Completed states (same design system)
 
