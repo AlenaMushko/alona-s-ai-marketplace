@@ -60,6 +60,7 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setQ(routeQ); setDebounced(routeQ); }, [routeQ]);
+  useEffect(() => { ui.lastQuery = truncateQuery(debounced); }, [debounced]);
   useEffect(() => {
     const t = window.setTimeout(() => {
       setDebounced(q);
