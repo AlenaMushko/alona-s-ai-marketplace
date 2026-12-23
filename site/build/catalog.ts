@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { git, assertFullHistory } from './git.ts';
 import { BuildError, LIMITS, assertNoLinks, clean, guardSecrets, isName, isObject, isTruncated, readJson, readRegular, sha8 } from './util.ts';
 import { splitFrontmatter, titleOf } from './markdown.ts';
-import { pluginDates } from './dates.ts';
+import { marketplaceHistory, pluginDates, renameChain } from './dates.ts';
 import { discoverComponents } from './components.ts';
 import { detectLicense } from './license.ts';
 import type { Catalog, DocRef, Plugin, PluginDocs } from './types.ts';
@@ -124,6 +124,7 @@ export function buildCatalog(root: string, opts: BuildOptions): BuildResult {
   const marketplaceName = mp.name;
   const owner = person(mp.owner, (m) => warnings.push(`marketplace owner: ${m}`), 'owner') ?? { name: 'Unknown' };
 
+  const history = marketplaceHistory(root);
   const plugins: Plugin[] = [];
   const docsOut: Record<string, PluginDocs> = {};
   const sorted = [...entries].sort((a, b) => ((a as { name: string }).name < (b as { name: string }).name ? -1 : 1));
@@ -159,7 +160,7 @@ export function buildCatalog(root: string, opts: BuildOptions): BuildResult {
     const found = discoverComponents({ root, plugin: name, repository: opts.repository, commit, warn }, pj);
     const { components, declared } = found;
     Object.assign(docs.documents, found.documents);
-    const dates = pluginDates(root, name, committedAt);
+    const dates = pluginDates(root, name, typeof version === 'string' ? version : undefined, renameChain(name, renames), history, committedAt, warn);
     const docsJson: PluginDocs = { schemaVersion: 1, plugin: name, documents: docs.documents };
     docsOut[name] = docsJson;
     const plugin: Plugin = {
