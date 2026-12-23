@@ -124,6 +124,12 @@ describe('C5 symlinks', () => {
       fails('C5', root);
     });
   }
+  test('tracked link inside node_modules fails', () => {
+    const { root } = repository('a');
+    link(root, 'plugins/a/node_modules/x', '../../../..');
+    commit(root);
+    fails('C5', root);
+  });
   test('plugin directory that is a link fails', () => {
     const root = marketplace('a');
     link(root, 'plugins/b', 'a');
@@ -179,6 +185,12 @@ describe('C6 referenced paths', () => {
     const root = marketplace('a');
     plugin(root, 'a', { manifest: { hooks: './config/extra.json' } });
     write(root, 'plugins/a/config/extra.json', hook(exec('no.mjs')));
+    fails('C6', root);
+  });
+  test('command map pointing into tests/ fails', () => {
+    const root = marketplace('a');
+    plugin(root, 'a', { manifest: { commands: { x: { source: './tests/x.md' } } } });
+    write(root, 'plugins/a/tests/x.md', '---\ndescription: x\n---\nx\n');
     fails('C6', root);
   });
   test('runtime path into tests/ fails', () => {
