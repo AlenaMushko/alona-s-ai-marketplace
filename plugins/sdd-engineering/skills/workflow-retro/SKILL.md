@@ -26,7 +26,6 @@ node "${CLAUDE_SKILL_DIR}/scripts/session-report.mjs" report --out "${CLAUDE_PLU
 `list` instead of `report` shows the recent sessions of this project.
 
 - The script stops with an error: show the message and end. Never estimate the numbers yourself.
-- `ALREADY ANALYSED`: give the path and end.
 - No flags and at most one verifier run: give the summary, the table of tokens by role and at most one improvement. Skip step 2.
 
 ## 2. Interpret
@@ -48,5 +47,7 @@ Every statement names an agent number, a file, a flag or a number from the repor
 Give three to five changes, most useful first. For each: what to change (a plan rule, a prompt, the size of a task, a project document), why, with the
 evidence, and the effect you expect. Propose fewer if the evidence supports fewer. **Do not apply any of them.**
 
-Reply with the conclusion, the launch order, the tokens by role, the interpretation and the proposals, in the user's language. Then add the interpretation and the proposals to the
-end of `retro.md`, starting with the line `## Interpretation`. If writing is refused, leave it and say that they are only in this reply.
+## 4. Reply
+
+The user sees only your **last** message, so it must contain everything: the conclusion first, then the launch order, the tokens by role, the interpretation, the proposals and
+the path of the saved tables. Use the user's language. Do not write any file: the script has saved the tables, and the user can ask to save the rest.

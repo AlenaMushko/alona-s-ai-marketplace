@@ -172,17 +172,6 @@ describe('comparison with the previous run', () => {
     assert.match(second.markdown, /## Compared with old/);
     assert.match(second.markdown, /Flags: 0 → 1/);
   });
-
-  test('keeps a report that already has an interpretation', () => {
-    const out = tempDir();
-    const dir = session();
-    report(dir, [], { out });
-    write(out, 'session-1/retro.md', '# Report\n\n## Interpretation\n\nmine\n');
-    const again = report(dir, [], { out });
-    assert.equal(again.status, 0);
-    assert.match(again.output, /ALREADY ANALYSED/);
-    assert.match(again.markdown, /mine/);
-  });
 });
 
 describe('unknown input stops with a message, not with zeros', () => {

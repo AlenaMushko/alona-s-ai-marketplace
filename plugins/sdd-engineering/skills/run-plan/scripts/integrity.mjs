@@ -4,10 +4,11 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import { basename, join, relative, resolve, sep } from 'node:path';
 
 const USAGE = `Usage:
   integrity.mjs approved <spec> <plan>
+  integrity.mjs start --runs <dir> <feature-dir>
   integrity.mjs record --run <dir> <file>...
   integrity.mjs verify --run <dir>
   integrity.mjs changes --base <commit> --out <dir>
@@ -48,6 +49,14 @@ function approved(files) {
     return /^approved(?![\w-])/i.test(value) ? [] : [`${file}: not approved (Status: ${value})`];
   });
   finish(problems, 'both documents are approved');
+}
+
+/** Creates the folder of a new run and prints its name, the run ID. All projects share the parent folder, so a random part keeps runs apart. */
+function start(runs, feature) {
+  const name = basename(resolve(feature)).replace(/[^\w-]+/g, '-');
+  const [, date, hour, minute] = /^(.{10})T(..):(..)/.exec(new Date().toISOString());
+  mkdirSync(runs, { recursive: true });
+  console.log(basename(mkdtempSync(join(runs, `${name}-${date.replaceAll('-', '')}-${hour}${minute}-`))));
 }
 
 /** Recorded hashes by absolute path; null when there is no record, undefined when it is damaged. */
@@ -129,6 +138,7 @@ const [command, ...rest] = process.argv.slice(2);
 const run = rest[0] === '--run' ? rest[1] : undefined;
 const files = rest.slice(2);
 if (command === 'approved' && rest.length === 2) approved(rest);
+else if (command === 'start' && rest.length === 3 && rest[0] === '--runs') start(rest[1], rest[2]);
 else if (command === 'record' && run && files.length > 0) record(run, files);
 else if (command === 'verify' && run && files.length === 0) verify(run);
 else if (command === 'changes' && rest.length === 4 && rest[0] === '--base' && rest[2] === '--out') changes(rest[1], resolve(rest[3]));

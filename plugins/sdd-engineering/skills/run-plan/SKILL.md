@@ -18,7 +18,8 @@ or tests yourself. Work without asking for approval until the run is finished or
   Default: the plan's `Execution`.
 - `max-fix`: fix rounds after the final gate, 0 to 5. Default: 2.
 
-**The integrity script** is called like this. Exit code 0 means passed. Any other code is a hard stop: show the output.
+**The integrity script** is called like this. Exit code 0 means passed. Any other code is a hard stop: show the output. Call it as one plain
+command, without `;`, `&&`, pipes or `echo $?`: only this exact form is allowed without a question to the user.
 
 ```bash
 node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" <command> ...
@@ -38,7 +39,8 @@ node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" <command> ...
    changes and ask the user to commit or stash them: they could not be told apart from the run's changes.
 4. Read the plan. Stop if a task has no `Track`, `Files owned` or `Verify`, if a track is neither `backend` nor `ui`, or if tasks depend on each other in a
    circle.
-5. Create `RUN/state.json`, replacing one from a finished run. The run ID is the folder name and the time, for example `refunds-20260131-1405`.
+5. Create `RUN/state.json`, replacing one from a finished run. The run ID is the
+   output of `start --runs "${CLAUDE_PLUGIN_DATA}/runs" <feature-dir>`, for example `refunds-20260131-1405-x7Kp2a`. Never make one up: other projects use the same folder.
 
    ```json
    {

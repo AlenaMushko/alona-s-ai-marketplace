@@ -67,6 +67,31 @@ describe('approved', () => {
   });
 });
 
+describe('start', () => {
+  test('gives runs with the same feature name in the same moment their own record', () => {
+    const runs = join(tempDir(), 'data', 'runs');
+    const [one, two] = [project(), project()].map(({ root }) => {
+      const result = run(root, 'start', '--runs', runs, 'specs/refunds/');
+      assert.equal(result.status, 0, result.output);
+      const id = result.output.trim();
+      assert.match(id, /^refunds-\d{8}-\d{4}-\w{6}$/);
+      assert.equal(run(root, 'record', '--run', join(runs, id), 'spec.md').status, 0);
+      return { root, id };
+    });
+    assert.notEqual(one.id, two.id);
+    write(two.root, 'spec.md', 'changed');
+    assert.equal(run(one.root, 'verify', '--run', join(runs, one.id)).status, 0);
+    assert.equal(run(two.root, 'verify', '--run', join(runs, two.id)).status, 1);
+  });
+
+  test('uses the folder name for "." and replaces unusual characters', () => {
+    const { root } = project();
+    write(root, 'my feature/spec.md', '');
+    const result = run(join(root, 'my feature'), 'start', '--runs', join(root, 'runs'), '.');
+    assert.match(result.output, /^my-feature-\d{8}-/);
+  });
+});
+
 describe('record and verify', () => {
   test('passes while nothing changes, including a path with spaces', () => {
     const { root, dir } = project();
@@ -212,7 +237,7 @@ describe('changes', () => {
 
 test('wrong usage exits with 2', () => {
   const { root, dir } = project();
-  for (const args of [[], ['nope'], ['approved'], ['approved', 'spec.md'], ['record', 'spec.md'], ['record', '--run', dir], ['verify'], ['changes', '--base', 'HEAD']]) {
+  for (const args of [[], ['nope'], ['approved'], ['approved', 'spec.md'], ['record', 'spec.md'], ['record', '--run', dir], ['verify'], ['start', 'x'], ['start', '--runs', dir], ['changes', '--base', 'HEAD']]) {
     const result = run(root, ...args);
     assert.equal(result.status, 2, args.join(' '));
     assert.match(result.output, /Usage/);

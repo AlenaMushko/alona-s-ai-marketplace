@@ -79,10 +79,11 @@ Location: `skills/run-plan/scripts/`. Tests first, in `tests/integrity.test.mjs`
 | Command | Result |
 | :- | :- |
 | `approved <spec> <plan>` | Fails and names each document whose `Status:` is not `approved` |
+| `start --runs <dir> <feature-dir>` | Creates the folder of a new run with a unique name and prints the run ID |
 | `record --run <dir> <file>...` | Saves SHA-256 hashes; refuses to replace a hash already recorded |
 | `verify --run <dir>` | Fails and names each changed or deleted file; also fails if nothing was recorded |
 
-- Hashes are stored in `${CLAUDE_PLUGIN_DATA}/runs/<run-id>/`.
+- Hashes are stored in `${CLAUDE_PLUGIN_DATA}/runs/<run-id>/`. The script creates the run ID, so that runs of different projects never share a record.
 - **Done when:** the tests cover changed, deleted, missing and re-recorded files, and paths with spaces.
 
 ### T6. `session-report.mjs`

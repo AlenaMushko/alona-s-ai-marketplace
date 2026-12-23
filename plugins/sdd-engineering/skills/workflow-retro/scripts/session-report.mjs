@@ -333,10 +333,6 @@ function report(options) {
   const data = analyse(find(options.session, options['project-dir'] ?? defaultProject()), options['feature-dir']);
   const dir = join(options.out, data.session);
   const target = join(dir, 'retro.md');
-  if (existsSync(target) && /^## Interpretation$/m.test(readFileSync(target, 'utf8'))) {
-    console.log(`ALREADY ANALYSED: ${target}`);
-    return;
-  }
   const markdown = render(data, previousReport(options.out, data.session));
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'retro.json'), `${JSON.stringify(data, null, 2)}\n`);
