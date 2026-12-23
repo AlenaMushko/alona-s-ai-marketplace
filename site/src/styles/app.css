@@ -266,3 +266,10 @@ button:disabled, select:disabled, input:disabled, label:has(input:disabled), .is
 .row.kind-mcp > summary .icon:first-child { color: var(--type-mcp); }
 .row { transition: border-color .15s ease; }
 .row:hover { border-color: var(--control-line); }
+
+/* Empty marketplace */
+.empty-market { padding: 32px 20px; display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--muted); }
+.empty-market h3 { font-size: 24px; font-weight: 600; color: var(--ink); }
+.empty-market p { max-width: 46ch; font-size: 14px; }
+.empty-art { width: min(200px, 60%); height: auto; }
+.empty-market .outline-button { color: var(--accent-ink); border-color: var(--accent); margin-top: 8px; }

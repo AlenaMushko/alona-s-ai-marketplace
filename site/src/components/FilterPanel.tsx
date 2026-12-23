@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Icon } from '../icons.tsx';
 import { TYPE_ICON, TYPE_LABEL } from './ResultCard.tsx';
 import { TYPE_ORDER, type EntryType } from '../search/entries.ts';
-import { INITIAL, activeCount, effectiveTypes, isInitial, toggleType, type Facets, type Filters, type TypeChoice } from '../search/filters.ts';
+import { CLEARED, activeCount, checkedTypes, isCleared, toggleType, type Facets, type Filters, type TypeChoice } from '../search/filters.ts';
 
 const TYPE_PLURAL: Record<EntryType, string> = { plugin: 'Plugins', skill: 'Skills', agent: 'Agents', command: 'Commands', hook: 'Hooks', mcp: 'MCP' };
 
@@ -11,7 +11,7 @@ type Props = { filters: Filters; facets: Facets; searching: boolean; wide: boole
 export function FilterPanel({ filters, facets, searching, wide, open, disabled = false, onToggle, onChange }: Props) {
   const panelId = useId();
   const active = activeCount(filters);
-  const shown = effectiveTypes(filters, searching);
+  const shown = checkedTypes(filters, searching);
   const checked = (v: TypeChoice) => (v === 'all' ? shown.length === TYPE_ORDER.length : shown.includes(v));
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const typeRows: { v: TypeChoice; label: string; icon?: EntryType }[] = [...TYPE_ORDER.map((t) => ({ v: t as TypeChoice, label: TYPE_PLURAL[t], icon: t })), { v: 'all', label: 'All' }];
@@ -31,7 +31,7 @@ export function FilterPanel({ filters, facets, searching, wide, open, disabled =
       <div id={panelId} className="filter-panel panel">
         <div className="filter-head">
           <h2>Filters</h2>
-          <button type="button" className="link-button" disabled={disabled || isInitial(filters)} onClick={() => onChange(INITIAL)}>Clear all</button>
+          <button type="button" className="link-button" disabled={disabled || isCleared(filters)} onClick={() => onChange(CLEARED)}>Clear all</button>
         </div>
         <fieldset className="filter-group">
           <legend>Type</legend>

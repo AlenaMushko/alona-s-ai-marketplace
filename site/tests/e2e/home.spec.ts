@@ -49,7 +49,7 @@ test.describe('search-cards: home', () => {
     await ready(page);
     for (const q of ['a', 'the and', '!!!']) { await page.getByLabel('Search the marketplace').fill(q); await expect(page.getByRole('heading', { name: 'Marketplace catalogue' })).toBeVisible(); }
     await page.getByLabel('Search the marketplace').fill('zzzzqqqq');
-    await expect(page.getByRole('heading', { name: 'No results for “zzzzqqqq”' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible();
     await page.locator('.state-actions').getByRole('button', { name: 'Clear search' }).click();
     await expect(cards(page).first()).toBeVisible();
   });
@@ -78,12 +78,16 @@ test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
     expect([...new Set(await cards(page).locator('.badge').allInnerTexts())]).toEqual(['Skill']);
     await box(/^Skills/).uncheck();
     await expect(box(/^Plugins/)).not.toBeChecked();
-    await expect(cards(page)).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'No results match these filters' })).toBeVisible();
-    await box(/^Plugins/).check();
-    await page.getByRole('button', { name: 'Clear all' }).click();
-    await expect(box(/^Plugins/)).toBeChecked();
     await expect(box(/^Skills/)).not.toBeChecked();
+    expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].length).toBeGreaterThan(2); // nothing selected: every type is eligible
+    await expect(page.getByRole('heading', { name: 'No matching results' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
+    await box(/^Plugins/).check();
+    await box(/^Skills/).check();
+    await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(box(/^Plugins/)).not.toBeChecked();
+    await expect(box(/^Skills/)).not.toBeChecked();
+    expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].length).toBeGreaterThan(1);
     await box(/^All/).check();
     await expect(cards(page).locator('.badge:not(.type-plugin)').first()).toBeVisible();
     await expect(box(/^Agents/)).toBeChecked();
@@ -148,7 +152,7 @@ test.describe('search-cards: pointer, motion and selects (design)', () => {
       expect(await style(sel, 'cursor'), sel).toBe('pointer');
     }
     for (const sel of ['.outline-button', '.icon-button', '.filter-row', '.card', '.sort select']) expect(await style(sel, 'transition-duration'), sel).not.toMatch(/^0s(, 0s)*$/);
-    expect(await style('.link-button', 'cursor')).toBe('default'); // Clear all is disabled in the initial state
+    expect(await style('.link-button', 'cursor')).toBe('pointer');
     expect(parseFloat(await style('.sort select', 'padding-right'))).toBeGreaterThanOrEqual(40);
     const [selectBox, chevron] = await Promise.all([page.locator('.sort select').boundingBox(), page.locator('.select-wrap .icon').boundingBox()]);
     expect(selectBox!.x + selectBox!.width - (chevron!.x + chevron!.width)).toBeGreaterThanOrEqual(12);
@@ -316,17 +320,36 @@ test.describe('search-cards: states (EC-1 to EC-5)', () => {
     await expect(bad.getByRole('heading', { name: 'Couldn’t load the catalogue' })).toBeVisible();
   });
 
-  test('an empty catalogue shows the setup command, CONTRIBUTING and a disabled input; no placeholder entry', async ({ page }) => {
+  test('an empty catalogue shows the dedicated empty state, a GitHub link, the filter panel and a disabled input; no placeholder entry', async ({ page }) => {
     await page.route('**/data/catalog.*.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FAKE_CATALOG) }));
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('./');
-    await expect(page.getByRole('heading', { name: 'No plugins have been published yet' })).toBeVisible();
-    await expect(page.locator('.state code')).toHaveText('/plugin marketplace add o/r');
-    await expect(page.getByRole('link', { name: 'CONTRIBUTING.md' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Something great is coming.' })).toBeVisible();
+    await expect(page.getByText('The marketplace is just getting started.')).toBeVisible();
+    await expect(page.getByText('New plugins, skills and agents will appear here as they are published.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Explore on GitHub' })).toHaveAttribute('href', 'https://github.com/o/r');
+    await expect(page.getByText('No matching results')).toHaveCount(0);
     await expect(page.getByLabel('Search the marketplace')).toBeDisabled();
     await expect(cards(page)).toHaveCount(0);
-    await page.setViewportSize({ width: 1280, height: 900 });
     await expect(page.getByRole('complementary', { name: 'Catalogue filters' })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: /^Plugins/ })).toBeDisabled();
+  });
+
+  test('no matching results: filters and the query have their own Clear actions; the query survives Clear filters', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('./');
+    await ready(page);
+    await page.getByRole('checkbox', { name: /^alpha/ }).check();
+    await page.getByLabel('Search the marketplace').fill('zzzzqqqq');
+    await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible();
+    await expect(page.getByText('Try adjusting your search or removing some filters.')).toBeVisible();
+    await page.locator('.state-actions').getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page.getByLabel('Search the marketplace')).toHaveValue('zzzzqqqq');
+    await expect(page.getByRole('button', { name: 'Clear all' })).toBeDisabled();
+    await expect(page.getByRole('checkbox', { name: /^Plugins/ })).not.toBeChecked();
+    await page.locator('.state-actions').getByRole('button', { name: 'Clear search' }).click();
+    expect(await cards(page).count()).toBeGreaterThan(0);
+    await expect(page.getByRole('heading', { name: 'No matching results' })).toHaveCount(0);
   });
 
   test('JavaScript disabled shows the noscript message with a README link (EC-5)', async ({ browser }) => {
@@ -379,7 +402,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { name: 'Search results' })).toBeVisible();
       await scan('results');
       await page.getByLabel('Search the marketplace').fill('zzzzqqqq');
-      await expect(page.getByRole('heading', { name: /No results for/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible();
       await scan('no results');
       await page.getByLabel('Search the marketplace').fill('');
       await page.locator('.setup summary').click();

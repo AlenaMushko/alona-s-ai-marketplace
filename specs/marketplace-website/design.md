@@ -2,7 +2,7 @@
 Design ID: marketplace-website-design
 Spec: [`spec.md`](spec.md) (`marketplace-website`, status approved)
 Created: 2026-12-23
-Status: approved (2026-12-23), revision 7
+Status: approved (2026-12-23), revision 8
 Spec: revision 1 merged into [`spec.md`](spec.md); change record in [`spec-revision-1.md`](spec-revision-1.md)
 
 This document records the **approved Figma Make prototype** as the visual target for the UI/UX stage that the spec deferred (colours, typography, final component design). It describes what the prototype does; it does not propose an alternative design. Where the prototype and the spec disagree, the disagreement is listed in [Discrepancies and scope changes](#discrepancies-and-scope-changes) and nothing is resolved silently.
@@ -169,10 +169,9 @@ All use `StateMessage` (search and filters change as listed). Filters and the re
 | :- | :- | :- |
 | Default | Cards, filters, count, sort (the mock-data notice line is not shipped) | "Matches keywords and common typos." |
 | Loading | Spinner with "Loading plugins and search data…"; after 10 s becomes the error state | "Search will be available when the catalogue loads." |
-| Empty catalogue | "No plugins have been published yet", "You can still copy the marketplace setup command.", the setup command (compact copy) | "Search is unavailable until plugins are published." |
+| Empty catalogue | Dedicated panel (revision 8): token-only illustration, "Something great is coming.", "The marketplace is just getting started.", "New plugins, skills and agents will appear here as they are published.", an "Explore on GitHub" outline link; the filter panel stays beside it | "Search is unavailable until plugins are published." |
 | Error | "Couldn’t load the catalogue", names `catalog.json`, **Retry** button | "Retry loading the catalogue to search." |
-| No results (query) | `No results for “<query>”`, "Try fewer words or a different keyword.", **Clear search** button | n/a |
-| No results (filters) | "No results match these filters", "Try clearing filters or using a different keyword.", **Clear filters** (and Clear search when a query exists) | n/a |
+| No matching results | "No matching results", "Try adjusting your search or removing some filters.", **Clear filters** (when a filter is selected; keeps the query) and **Clear search** (when a query is active) | n/a |
 | Not found | See above | n/a |
 | Component not found | Status panel above the detail title | n/a |
 
@@ -209,7 +208,7 @@ To be added when the spec is applied (the prototype does not do these): `<html l
 | D8 | Browsing lists plugins; searching without an explicit Type covers every type; an explicit Type constrains; "Copy install" always targets the parent plugin | Prototype's mixed default list is not followed |
 | D9 | Missing states are completed in the same design system | See next section |
 
-Rule for D8 (`search-cards/AC-21`): until the visitor picks a Type, browsing lists plugins (Plugins reads checked) and searching covers every type (All reads checked). Selecting one or several types, including All, constrains both; unchecking every type is allowed and lists nothing (the no-results panel for filters appears). Per-type counts count every document. "Clear all" restores the initial state.
+Rule for D8 (`search-cards/AC-21`): until the visitor picks a Type, browsing lists plugins (Plugins reads checked) and searching covers every type (All reads checked). Selecting one or several types constrains both. Selecting none, or using Clear all or Clear filters, means no filter: every type is eligible and no box is checked. The query is kept. Per-type counts count every document.
 
 ## Completed states (same design system)
 

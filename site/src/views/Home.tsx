@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StateMessage } from '../components/StateMessage.tsx';
-import { CopyCommand } from '../components/CopyCommand.tsx';
+import { EmptyMarketplace } from '../components/EmptyMarketplace.tsx';
 import { FilterPanel } from '../components/FilterPanel.tsx';
 import { ResultCard } from '../components/ResultCard.tsx';
 import { Icon } from '../icons.tsx';
 import { homeHref } from '../router.ts';
 import { repositorySlug, type Loaded } from '../data.ts';
 import { search, truncateQuery } from '../search/search.ts';
-import { INITIAL, facets as computeFacets, filterEntries, isInitial, type Filters } from '../search/filters.ts';
+import { CLEARED, INITIAL, facets as computeFacets, filterEntries, filtersActive, type Filters } from '../search/filters.ts';
 import { SORTS, defaultSort, sortEntries, type SortKey } from '../search/sort.ts';
 import { ui } from '../ui-state.ts';
 import { HINT } from '../strings.ts';
@@ -125,11 +125,7 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
         <section className="catalogue">
           <FilterPanel filters={filters} facets={computeFacets([], filters, false)} searching={false} wide={wide} open={open} disabled onToggle={() => setOpen((o) => !o)} onChange={change} />
           <div className="results">
-        <StateMessage icon="box" title="No plugins have been published yet">
-          <p>You can still copy the marketplace setup command.</p>
-          <CopyCommand command={state.status === 'ready' ? state.loaded.catalog.marketplace.setupCommand : ''} label="Copy marketplace setup command" />
-          <p>Want to add one? Read <a href={`https://github.com/${repo}/blob/HEAD/CONTRIBUTING.md`} rel="noopener noreferrer">CONTRIBUTING.md</a>.</p>
-        </StateMessage>
+        <EmptyMarketplace repository={repo} />
           </div>
         </section>
       ) : null}
@@ -152,12 +148,12 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
               </label>
             </div>
             {count === 0 ? (
-              <StateMessage icon="search" title={!isInitial(filters) ? 'No results match these filters' : `No results for “${truncateQuery(debounced)}”`}
+              <StateMessage icon="search" title="No matching results"
                 actions={<>
-                  {!isInitial(filters) ? <button type="button" className="outline-button" onClick={() => change(INITIAL)}>Clear filters</button> : null}
+                  {filtersActive(filters) ? <button type="button" className="outline-button" onClick={() => change(CLEARED)}>Clear filters</button> : null}
                   {searching ? <button type="button" className="outline-button" onClick={clearSearch}>Clear search</button> : null}
                 </>}>
-                <p>Try fewer words or a different keyword.</p>
+                <p>Try adjusting your search or removing some filters.</p>
               </StateMessage>
             ) : (
               <>
