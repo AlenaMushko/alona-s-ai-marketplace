@@ -16,6 +16,26 @@
         "backend",
         "testing"
       ]
+    },
+    {
+      "name": "research-tools",
+      "source": "./plugins/research-tools",
+      "description": "Read-only researcher for codebase and web questions",
+      "category": "productivity",
+      "tags": [
+        "research",
+        "documentation"
+      ]
+    },
+    {
+      "name": "architecture-review",
+      "source": "./plugins/architecture-review",
+      "description": "Read-only architecture reviewer for diffs, paths and plans",
+      "category": "development",
+      "tags": [
+        "architecture",
+        "code-review"
+      ]
     }
   ]
 }
