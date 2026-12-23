@@ -1,0 +1,42 @@
+{
+  "name": "alonas-ai-marketplace-site",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node build/build.ts && vite",
+    "build": "node build/build.ts && tsc --noEmit && vite build && node build/output-check.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && node build/lint-src.ts",
+    "test": "vitest run tests/unit tests/build",
+    "test:e2e": "node tests/e2e/prepare.ts && playwright test"
+  },
+  "dependencies": {
+    "mdast-util-to-string": "4.0.0",
+    "minisearch": "7.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-sanitize": "6.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "stemmer": "2.0.1",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.2.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

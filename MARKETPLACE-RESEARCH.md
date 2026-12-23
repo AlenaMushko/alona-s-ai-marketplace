@@ -292,7 +292,7 @@ Required edge cases:
 
 CI (`validate.yml`): `pull_request` and pushes to `main`; `permissions: contents: read`; no secrets; no path filters; no `pull_request_target`; `actions/checkout` pinned by SHA with `persist-credentials: false` and `fetch-depth: 0`; Node 22; a pinned Claude Code version; `node --test`; the check with `--require-base`; a smoke test that installs a temporary fixture plugin in an isolated `CLAUDE_CONFIG_DIR` and checks `claude plugin details`; `gitleaks` at a pinned version, checksum verified, over full history.
 
-GitHub settings: ruleset on `main` requiring a pull request and the `validate` check, branch up to date, 0 approvals; secret scanning with push protection; private vulnerability reporting.
+GitHub settings: ruleset on `main` requiring a pull request and the `validate` check (and the `site-build` and `site` checks once the website jobs exist), branch up to date, 0 approvals; Pages source set to "GitHub Actions" before the website deploys (`specs/marketplace-website`); secret scanning with push protection; private vulnerability reporting.
 
 **Phase A is accepted when:**
 
