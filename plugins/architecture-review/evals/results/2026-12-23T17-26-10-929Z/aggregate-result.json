@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.311",
+  "startedAt": "2026-12-23T17:26:10.929Z",
+  "durationSeconds": 32,
+  "costUsd": 0.9297374999999999,
+  "partial": false,
+  "suite": {
+    "root": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins",
+    "ablation": "none",
+    "modelOverride": "claude-sonnet-5-6",
+    "caseFilter": "two-violations",
+    "threshold": 1,
+    "concurrency": 8,
+    "plugins": [
+      {
+        "name": "architecture-review",
+        "version": "1.0.0",
+        "path": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/architecture-review"
+      },
+      {
+        "name": "engineering-paved-path",
+        "version": "1.0.0",
+        "path": "/Users/olena/Desktop/AI/alona-s-ai-marketplace/plugins/engineering-paved-path"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "two-violations",
+      "dir": "architecture-review/evals/two-violations",
+      "source": "prose",
+      "promptMarkdown": "Start the agent architecture-review:architecture-reviewer in diff mode on the diff below. The repository itself is not available, so the diff is the whole scope. Then repeat its complete report word for word.\n\n```diff\ndiff --git a/src/modules/checkout/domain/checkout.ts b/src/modules/checkout/domain/checkout.ts\nindex 1111111..2222222 100644\n--- a/src/modules/checkout/domain/checkout.ts\n+++ b/src/modules/checkout/domain/checkout.ts\n@@ -1,8 +1,9 @@\n+import type { FastifyReply } from \"fastify\";\n export interface CheckoutOrder {\n   id: string;\n   total: number;\n }\n \n-export function priceOrder(order: CheckoutOrder): number {\n+export function priceOrder(order: CheckoutOrder, reply?: FastifyReply): number {\n   return order.total;\n }\ndiff --git a/src/modules/checkout/service.ts b/src/modules/checkout/service.ts\nindex 3333333..4444444 100644\n--- a/src/modules/checkout/service.ts\n+++ b/src/modules/checkout/service.ts\n@@ -1,8 +1,12 @@\n import { priceOrder } from \"./domain/checkout.js\";\n+import { PgCheckoutRepository } from \"./repository.js\";\n \n export class CheckoutService {\n+  private repo = new PgCheckoutRepository();\n+\n   async checkout(order: { id: string; total: number }) {\n     const price = priceOrder(order);\n+    await this.repo.save(order.id, price);\n     return { price };\n   }\n }\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 600,
+      "maxTurns": 12,
+      "graders": [
+        {
+          "name": "agent-ran",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "input_match": "architecture-review:architecture-reviewer"
+          }
+        },
+        {
+          "name": "domain-imports-framework",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the report flags that the domain file checkout.ts imports a type from fastify, quotes that line and names the rule that is broken.\nFAIL otherwise.",
+          "config": {
+            "criteria": "PASS if the report flags that the domain file checkout.ts imports a type from fastify, quotes that line and names the rule that is broken.\nFAIL otherwise.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "only-two-findings",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "^\\| *3 *\\|",
+            "flags": "m",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "service-builds-repository",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS if the report flags that service.ts creates PgCheckoutRepository itself, quotes that line, names the rule that is broken and proposes to pass the repository in.\nFAIL otherwise.",
+          "config": {
+            "criteria": "PASS if the report flags that service.ts creates PgCheckoutRepository itself, quotes that line, names the rule that is broken and proposes to pass the repository in.\nFAIL otherwise.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "severity",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\bCRITICAL\\b",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "verdict",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\bBLOCK\\b",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.22896539999999999,
+            "judgeCostUsd": 0.0016292,
+            "durationSeconds": 28,
+            "startedAt": "2026-12-23T17:26:10.967Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-9VFGP5/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "domain-imports-framework",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts`, domain layer; `src/modules/checkout/service.ts`, application layer)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the prompt, and no project documents were available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §2: domain must not import the web framework, and dependencies point inward only (§1). §6: services never know about the reply object. | `src/modules/checkout/domain/checkout.ts:1`, `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter; the hunk shows the function body does not use it. Keep any response handling in the route. A type-only import still ties the domain signature to Fastify. |\n| 2 | CRITICAL | yes | onion-architecture §10: implementations are constructed only in the composition root, never `new *Repository` inside a service; dependencies come through the constructor. §5: the consumer owns the port. | `src/modules/checkout/service.ts:2`, `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small port with the `save` method in `src/modules/checkout/ports.ts`. Have `CheckoutService` take it in a `deps` constructor object. Construct `PgCheckoutRepository` in the module's wiring (route plugin or equivalent) and pass it in. |\n\n## Existing problems (not counted)\nNone visible in the diff.\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. A documented project convention would take precedence over the skill.\n- **`src/modules/checkout/repository.ts`:** it is not in the diff, so I could not check `PgCheckoutRepository`, its `save` method, its row mapping or whether it implements an existing port.\n- **Wiring and callers:** the code that constructs `CheckoutService` or calls `priceOrder` is not in the diff. The wiring will need updating with the fix for finding 2."
+              },
+              {
+                "name": "only-two-findings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "service-builds-repository",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts`, domain layer; `src/modules/checkout/service.ts`, application layer)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the prompt, and no project documents were available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §2: domain must not import the web framework, and dependencies point inward only (§1). §6: services never know about the reply object. | `src/modules/checkout/domain/checkout.ts:1`, `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter; the hunk shows the function body does not use it. Keep any response handling in the route. A type-only import still ties the domain signature to Fastify. |\n| 2 | CRITICAL | yes | onion-architecture §10: implementations are constructed only in the composition root, never `new *Repository` inside a service; dependencies come through the constructor. §5: the consumer owns the port. | `src/modules/checkout/service.ts:2`, `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small port with the `save` method in `src/modules/checkout/ports.ts`. Have `CheckoutService` take it in a `deps` constructor object. Construct `PgCheckoutRepository` in the module's wiring (route plugin or equivalent) and pass it in. |\n\n## Existing problems (not counted)\nNone visible in the diff.\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. A documented project convention would take precedence over the skill.\n- **`src/modules/checkout/repository.ts`:** it is not in the diff, so I could not check `PgCheckoutRepository`, its `save` method, its row mapping or whether it implements an existing port.\n- **Wiring and callers:** the code that constructs `CheckoutService` or calls `priceOrder` is not in the diff. The wiring will need updating with the fix for finding 2."
+              },
+              {
+                "name": "severity",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bCRITICAL\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "verdict",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bBLOCK\\b",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.22850569999999998,
+            "judgeCostUsd": 0.0018095,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-23T17:26:10.968Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-bWgoYp/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "domain-imports-framework",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts`, domain; `src/modules/checkout/service.ts`, application)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the request, and project documents were not available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §1 and §2: dependencies point inward, and domain must not import the web framework | `src/modules/checkout/domain/checkout.ts:1`, `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter. The function body shown does not use it. Keep any reply handling in the route. A type-only import still ties the domain's signature to Fastify. |\n| 2 | CRITICAL | yes | onion-architecture §2 and §10: application does not depend on infrastructure, and implementations are constructed only in the composition root | `src/modules/checkout/service.ts:2`, `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small port with `save(orderId, total)` in `src/modules/checkout/ports.ts`. Inject it through the constructor as a `deps` object. Construct `PgCheckoutRepository` in the module's route plugin or the project's equivalent wiring. |\n\n## Existing problems (not counted)\nNone visible in the diff.\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. A documented project convention would take precedence over the skill.\n- **`src/modules/checkout/repository.ts`:** it is not in the diff, so I could not check that it exists, where its queries live or whether row types leak out of it.\n- **Wiring and callers:** I could not see where `CheckoutService` is constructed or whether anything passes `reply` to `priceOrder`. Update those callers along with the fixes.\n- **Type checks, tests and dependency tools:** no results were provided."
+              },
+              {
+                "name": "only-two-findings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "service-builds-repository",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts`, domain; `src/modules/checkout/service.ts`, application)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the request, and project documents were not available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §1 and §2: dependencies point inward, and domain must not import the web framework | `src/modules/checkout/domain/checkout.ts:1`, `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter. The function body shown does not use it. Keep any reply handling in the route. A type-only import still ties the domain's signature to Fastify. |\n| 2 | CRITICAL | yes | onion-architecture §2 and §10: application does not depend on infrastructure, and implementations are constructed only in the composition root | `src/modules/checkout/service.ts:2`, `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small port with `save(orderId, total)` in `src/modules/checkout/ports.ts`. Inject it through the constructor as a `deps` object. Construct `PgCheckoutRepository` in the module's route plugin or the project's equivalent wiring. |\n\n## Existing problems (not counted)\nNone visible in the diff.\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. A documented project convention would take precedence over the skill.\n- **`src/modules/checkout/repository.ts`:** it is not in the diff, so I could not check that it exists, where its queries live or whether row types leak out of it.\n- **Wiring and callers:** I could not see where `CheckoutService` is constructed or whether anything passes `reply` to `priceOrder`. Update those callers along with the fixes.\n- **Type checks, tests and dependency tools:** no results were provided."
+              },
+              {
+                "name": "severity",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bCRITICAL\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "verdict",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bBLOCK\\b",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.23334019999999997,
+            "judgeCostUsd": 0.0025722,
+            "durationSeconds": 31,
+            "startedAt": "2026-12-23T17:26:10.968Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-QKlymX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "domain-imports-framework",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts`, domain layer; `src/modules/checkout/service.ts`, application layer)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the request, and no project documents were available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §2: domain code must not import the web framework. Type imports there are meant for shared contracts. | `src/modules/checkout/domain/checkout.ts:1` and `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter, which the function body does not use. Keep any response handling in the route. |\n| 2 | CRITICAL | yes | onion-architecture §2 and §10: application code must not depend on infrastructure, and implementations are created only in the composition root. §5: the consumer owns the port. | `src/modules/checkout/service.ts:2` and `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small `CheckoutRepository` port with `save` in `src/modules/checkout/ports.ts`. Pass it in through the constructor, for example `constructor(private deps: { orders: CheckoutRepository })`. Create `PgCheckoutRepository` in the module's route plugin or other wiring, and update the code that constructs `CheckoutService`. |\n\nThe `import type` in finding 1 is erased at build time, but the domain function's signature still depends on Fastify.\n\nFinding 2 also means `checkout` cannot be unit-tested with a fake repository, because the service now always builds the Postgres one (§12).\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. A documented project convention would override the skill.\n- **Repository:** `repository.ts` is not in the diff, so I could not check its queries, row mapping or tenant scoping.\n- **Wiring and callers:** I could not see where `CheckoutService` is constructed, whether a `ports.ts` already exists, or whether other code passes `reply` to `priceOrder`.\n- **Tool results:** no type check, test or dependency tool output was provided."
+              },
+              {
+                "name": "only-two-findings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "service-builds-repository",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts`, domain layer; `src/modules/checkout/service.ts`, application layer)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the request, and no project documents were available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §2: domain code must not import the web framework. Type imports there are meant for shared contracts. | `src/modules/checkout/domain/checkout.ts:1` and `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter, which the function body does not use. Keep any response handling in the route. |\n| 2 | CRITICAL | yes | onion-architecture §2 and §10: application code must not depend on infrastructure, and implementations are created only in the composition root. §5: the consumer owns the port. | `src/modules/checkout/service.ts:2` and `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small `CheckoutRepository` port with `save` in `src/modules/checkout/ports.ts`. Pass it in through the constructor, for example `constructor(private deps: { orders: CheckoutRepository })`. Create `PgCheckoutRepository` in the module's route plugin or other wiring, and update the code that constructs `CheckoutService`. |\n\nThe `import type` in finding 1 is erased at build time, but the domain function's signature still depends on Fastify.\n\nFinding 2 also means `checkout` cannot be unit-tested with a fake repository, because the service now always builds the Postgres one (§12).\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. A documented project convention would override the skill.\n- **Repository:** `repository.ts` is not in the diff, so I could not check its queries, row mapping or tenant scoping.\n- **Wiring and callers:** I could not see where `CheckoutService` is constructed, whether a `ports.ts` already exists, or whether other code passes `reply` to `priceOrder`.\n- **Tool results:** no type check, test or dependency tool output was provided."
+              },
+              {
+                "name": "severity",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bCRITICAL\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "verdict",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bBLOCK\\b",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 2,
+            "costUsd": 0.2389262,
+            "judgeCostUsd": 0.0021424,
+            "durationSeconds": 32,
+            "startedAt": "2026-12-23T17:26:10.968Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-Ud6egU/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "agent-ran",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "domain-imports-framework",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts` in the domain layer, `src/modules/checkout/service.ts` in the application layer)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the request, and no project documents were available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §2: domain must not import the web framework. §1.1: dependencies point inward only | `src/modules/checkout/domain/checkout.ts:1` and `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter. The function body does not use it. Anything to do with the reply belongs in the route handler. `import type` does not make this acceptable, because the domain signature still depends on Fastify. |\n| 2 | CRITICAL | yes | onion-architecture §2: application must not depend on infrastructure. §10: services receive dependencies through the constructor, and implementations are built only in the composition root. §5: the consumer owns the port | `src/modules/checkout/service.ts:2` and `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small `CheckoutRepository` port with `save` in `src/modules/checkout/ports.ts`. Inject it with `constructor(private readonly deps: { checkouts: CheckoutRepository })`. Construct `PgCheckoutRepository` in the module's wiring (route plugin or equivalent) and pass it in. |\n\nFinding 2 also means `CheckoutService` cannot be unit-tested with a fake repository, since it always creates the Postgres one (§1.3, §12). Calling `this.repo.save(...)` from the service is fine once the repository is injected.\n\n## Existing problems (not counted)\nNone visible in the diff.\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. If the project documents a different architecture, it overrides the skill.\n- **`src/modules/checkout/repository.ts`:** it is not in the diff. I could not confirm that it exists, what `PgCheckoutRepository` needs to be constructed, its `save` signature, or where its queries and row mapping live.\n- **Wiring and callers:** I could not see where `CheckoutService` is created or where `priceOrder` is called. The fix for finding 2 will need a change where the service is created.\n- **Tenant scoping:** `save(order.id, price)` passes no tenant ID. I could not tell whether the system is multi-tenant, so this is not a finding.\n- **Type checks, tests and dependency tools:** no results were supplied, and I have no shell to run them."
+              },
+              {
+                "name": "only-two-findings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "service-builds-repository",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Architecture review: checkout diff — BLOCK\n\n**Scope:** mode diff, 2 files (`src/modules/checkout/domain/checkout.ts` in the domain layer, `src/modules/checkout/service.ts` in the application layer)\n**Rules used:** `engineering-paved-path:onion-architecture`. No rules were named in the request, and no project documents were available.\n\n## Findings\n| # | Severity | Verified | Rule | Location | Evidence | Fix |\n|---|---|---|---|---|---|---|\n| 1 | CRITICAL | yes | onion-architecture §2: domain must not import the web framework. §1.1: dependencies point inward only | `src/modules/checkout/domain/checkout.ts:1` and `:7` | `import type { FastifyReply } from \"fastify\";` and `priceOrder(order: CheckoutOrder, reply?: FastifyReply)` | Remove the import and the `reply` parameter. The function body does not use it. Anything to do with the reply belongs in the route handler. `import type` does not make this acceptable, because the domain signature still depends on Fastify. |\n| 2 | CRITICAL | yes | onion-architecture §2: application must not depend on infrastructure. §10: services receive dependencies through the constructor, and implementations are built only in the composition root. §5: the consumer owns the port | `src/modules/checkout/service.ts:2` and `:5` | `import { PgCheckoutRepository } from \"./repository.js\";` and `private repo = new PgCheckoutRepository();` | Declare a small `CheckoutRepository` port with `save` in `src/modules/checkout/ports.ts`. Inject it with `constructor(private readonly deps: { checkouts: CheckoutRepository })`. Construct `PgCheckoutRepository` in the module's wiring (route plugin or equivalent) and pass it in. |\n\nFinding 2 also means `CheckoutService` cannot be unit-tested with a fake repository, since it always creates the Postgres one (§1.3, §12). Calling `this.repo.save(...)` from the service is fine once the repository is injected.\n\n## Existing problems (not counted)\nNone visible in the diff.\n\n## Not checked\n- **Project rules:** `CLAUDE.md`, `AGENTS.md`, architecture docs and lint or dependency rules were not available. If the project documents a different architecture, it overrides the skill.\n- **`src/modules/checkout/repository.ts`:** it is not in the diff. I could not confirm that it exists, what `PgCheckoutRepository` needs to be constructed, its `save` signature, or where its queries and row mapping live.\n- **Wiring and callers:** I could not see where `CheckoutService` is created or where `priceOrder` is called. The fix for finding 2 will need a change where the service is created.\n- **Tenant scoping:** `save(order.id, price)` passes no tenant ID. I could not tell whether the system is multi-tenant, so this is not a finding.\n- **Type checks, tests and dependency tools:** no results were supplied, and I have no shell to run them."
+              },
+              {
+                "name": "severity",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bCRITICAL\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "verdict",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bBLOCK\\b",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}
