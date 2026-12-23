@@ -1,15 +1,15 @@
 import { TYPE_ORDER, type Entry, type EntryType } from './entries.ts';
 
 export type TypeChoice = 'all' | EntryType;
-/** `types` holds the visitor's explicit selection; empty means none yet (search-cards/AC-21). */
-export type Filters = { types: EntryType[]; keywords: string[]; authors: string[] };
+/** `types` is the visitor's explicit selection (possibly empty, which lists nothing); null means no choice yet (search-cards/AC-21). */
+export type Filters = { types: EntryType[] | null; keywords: string[]; authors: string[] };
 
-export const INITIAL: Filters = { types: [], keywords: [], authors: [] };
-export const isInitial = (f: Filters): boolean => f.types.length === 0 && f.keywords.length === 0 && f.authors.length === 0;
-export const activeCount = (f: Filters): number => f.types.length + f.keywords.length + f.authors.length;
+export const INITIAL: Filters = { types: null, keywords: [], authors: [] };
+export const isInitial = (f: Filters): boolean => f.types === null && f.keywords.length === 0 && f.authors.length === 0;
+export const activeCount = (f: Filters): number => (f.types?.length ?? 0) + f.keywords.length + f.authors.length;
 /** Browsing lists plugins; searching covers every type; an explicit selection always wins. */
-export const effectiveTypes = (f: Filters, searching: boolean): EntryType[] => (f.types.length ? f.types : searching ? TYPE_ORDER : ['plugin']);
-/** Toggle one type (or All) starting from what the panel currently shows; no selection left means the initial state. */
+export const effectiveTypes = (f: Filters, searching: boolean): EntryType[] => (f.types ?? (searching ? TYPE_ORDER : ['plugin']));
+/** Toggle one type (or All) starting from what the panel currently shows; unchecking everything is allowed and lists nothing. */
 export function toggleType(f: Filters, searching: boolean, t: TypeChoice): Filters {
   const now = effectiveTypes(f, searching);
   const next = t === 'all'

@@ -23,13 +23,16 @@ describe('search-cards/AC-21 filters', () => {
       expect(filterEntries(entries, f({ types: TYPE_ORDER }), searching)).toHaveLength(entries.length);
     }
   });
-  it('toggling starts from what the panel shows; the last unchecked type returns to the initial state; All selects every type', () => {
+  it('toggling starts from what the panel shows; unchecking every type is allowed and lists nothing; All selects every type', () => {
     const afterPlugins = toggleType(INITIAL, false, 'skill');
     expect(afterPlugins.types).toEqual(['plugin', 'skill']);
     expect(toggleType(afterPlugins, false, 'plugin').types).toEqual(['skill']);
     expect(toggleType(f({ types: ['skill'] }), false, 'skill').types).toEqual([]);
+    expect(filterEntries(entries, toggleType(f({ types: ['skill'] }), false, 'skill'), false)).toEqual([]);
+    expect(isInitial(f({ types: [] }))).toBe(false);
     expect(toggleType(INITIAL, false, 'all').types).toEqual(TYPE_ORDER);
     expect(toggleType(f({ types: TYPE_ORDER }), false, 'all').types).toEqual([]);
+    expect(toggleType(INITIAL, false, 'plugin').types).toEqual([]);
     expect(toggleType(INITIAL, true, 'agent').types).toEqual(TYPE_ORDER.filter((t) => t !== 'agent'));
   });
   it('keywords and authors: any value within a group, every group must match; components inherit', () => {

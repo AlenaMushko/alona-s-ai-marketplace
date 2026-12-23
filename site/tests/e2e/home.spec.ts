@@ -76,6 +76,11 @@ test.describe('search-cards: filters and sort (AC-20, AC-21, AC-22)', () => {
     expect([...new Set(await cards(page).locator('.badge').allInnerTexts())].sort()).toEqual(['Plugin', 'Skill']);
     await box(/^Plugins/).uncheck();
     expect([...new Set(await cards(page).locator('.badge').allInnerTexts())]).toEqual(['Skill']);
+    await box(/^Skills/).uncheck();
+    await expect(box(/^Plugins/)).not.toBeChecked();
+    await expect(cards(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'No results match these filters' })).toBeVisible();
+    await box(/^Plugins/).check();
     await page.getByRole('button', { name: 'Clear all' }).click();
     await expect(box(/^Plugins/)).toBeChecked();
     await expect(box(/^Skills/)).not.toBeChecked();
