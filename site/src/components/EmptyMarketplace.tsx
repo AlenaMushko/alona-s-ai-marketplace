@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import { Icon } from '../icons.tsx';
 
 /** Shown when the whole catalogue is empty or no type is selected (search-cards/EC-2, AC-21). Decorative art uses the theme tokens only. */
@@ -12,11 +13,11 @@ export function EmptyMarketplace({ repository }: { repository: string }) {
         <path d="m100 40 20 11-20 11-20-11 20-11Zm-20 22 20 11 20-11m-40 11 20 11 20-11" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M44 22v10m-5-5h10M168 16v12m-6-6h12" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
-      <h3 id="empty-h">Something great is coming.</h3>
-      <p>The marketplace is just getting started.</p>
-      <p>New plugins, skills and agents will appear here as they are published.</p>
+      <h3 id="empty-h">{t.empty.title}</h3>
+      <p>{t.empty.lead}</p>
+      <p>{t.empty.text}</p>
       <a className="outline-button" href={`https://github.com/${repository}`} rel="noopener noreferrer">
-        <Icon name="github" size={16} /> Explore on GitHub <Icon name="external" size={14} />
+        <Icon name="github" size={16} /> {t.empty.link} <Icon name="external" size={14} />
       </a>
     </section>
   );

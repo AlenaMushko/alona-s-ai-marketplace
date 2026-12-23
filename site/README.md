@@ -4,6 +4,8 @@ A static site (React, TypeScript, Vite, plain CSS) that lists the plugins in thi
 
 The catalogue is generated at build time from `.claude-plugin/marketplace.json`, each `plugin.json` and the allowlisted plugin files, so only real plugins appear. An empty marketplace shows an honest empty state. Dates come from Git history, so the checkout must be complete (`git fetch --unshallow` if needed).
 
+UI text, accessibility labels included, lives in one typed file, `src/i18n.ts`. Components hold no text of their own (`tests/build/i18n.test.ts` checks this). Catalogue content comes from the plugins and is never put there.
+
 ## Commands (Node 22.18 or later)
 
 Run these in `site/`.

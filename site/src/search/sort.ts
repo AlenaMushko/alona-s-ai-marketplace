@@ -1,10 +1,7 @@
 import { TYPE_ORDER, type Entry } from './entries.ts';
 
 export type SortKey = 'relevance' | 'newest' | 'updated' | 'name-asc' | 'name-desc';
-export const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'relevance', label: 'Relevance' }, { key: 'newest', label: 'Newest' }, { key: 'updated', label: 'Recently updated' },
-  { key: 'name-asc', label: 'Name A–Z' }, { key: 'name-desc', label: 'Name Z–A' },
-];
+export const SORT_KEYS: SortKey[] = ['relevance', 'newest', 'updated', 'name-asc', 'name-desc'];
 export const defaultSort = (searching: boolean): SortKey => (searching ? 'relevance' : 'newest');
 
 const lower = (s: string) => s.toLowerCase();

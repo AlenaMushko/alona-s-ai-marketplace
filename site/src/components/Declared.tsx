@@ -1,4 +1,4 @@
-import { DECLARED_NOTICE } from '../strings.ts';
+import { t } from '../i18n.ts';
 import type { Plugin } from '../../build/types.ts';
 
 const MAX_CMD = 500;
@@ -6,9 +6,9 @@ const MAX_CMD = 500;
 function Command({ text, source }: { text: string; source: string }) {
   const long = text.length > MAX_CMD;
   return (
-    <div className="cmd-box" tabIndex={0} role="group" aria-label="Command as declared">
+    <div className="cmd-box" tabIndex={0} role="group" aria-label={t.declared.commandLabel}>
       <code>{long ? text.slice(0, MAX_CMD) : text}</code>
-      {long ? <p className="muted">truncated · <a href={source} rel="noopener noreferrer">see the source</a></p> : null}
+      {long ? <p className="muted">{t.declared.truncated} · <a href={source} rel="noopener noreferrer">{t.declared.seeSource}</a></p> : null}
     </div>
   );
 }
@@ -26,40 +26,40 @@ export function Declared({ plugin, prerequisites }: { plugin: Plugin; prerequisi
   const src = plugin.source.url;
   return (
     <section className="panel pad" aria-labelledby="declared-h">
-      <h2 id="declared-h">Declared by this plugin</h2>
-      <p className="notice">{DECLARED_NOTICE}</p>
+      <h2 id="declared-h">{t.declared.title}</h2>
+      <p className="notice">{t.declared.notice}</p>
       {skills.map((c) => (
-        <div className="declared-item" key={c.id}><h3>Tools declared by the skill · {c.name}</h3><p className="mono">{c.declared!.tools!.join(', ')}</p></div>
+        <div className="declared-item" key={c.id}><h3>{t.declared.skillTools(c.name)}</h3><p className="mono">{c.declared!.tools!.join(', ')}</p></div>
       ))}
       {agents.map((c) => (
         <div className="declared-item" key={c.id}>
-          <h3>Tools declared by the agent · {c.name}</h3>
+          <h3>{t.declared.agentTools(c.name)}</h3>
           {c.declared?.tools ? <p className="mono">{c.declared.tools.join(', ')}</p> : null}
-          {c.declared?.disallowedTools ? <p className="muted">Disallowed tools: <span className="mono">{c.declared.disallowedTools.join(', ')}</span></p> : null}
-          {c.declared?.model ? <p className="muted">Model: {c.declared.model}</p> : null}
+          {c.declared?.disallowedTools ? <p className="muted">{t.declared.disallowedTools} <span className="mono">{c.declared.disallowedTools.join(', ')}</span></p> : null}
+          {c.declared?.model ? <p className="muted">{t.declared.model(c.declared.model)}</p> : null}
         </div>
       ))}
       {d.hooks.map((h, i) => (
         <div className="declared-item" key={i}>
-          <h3>Hook · {h.event}{h.matcher ? ` · ${h.matcher}` : ''}</h3>
-          <p className="muted">Type: {h.type}</p>
+          <h3>{t.declared.hook(h.matcher ? `${h.event} · ${h.matcher}` : h.event)}</h3>
+          <p className="muted">{t.declared.hookType(h.type)}</p>
           {h.command ? <Command text={[h.command, ...(h.args ?? [])].join(' ')} source={src} /> : null}
         </div>
       ))}
       {d.mcpServers.map((m) => (
         <div className="declared-item" key={m.name}>
-          <h3>MCP server · {m.name}</h3>
-          <p className="muted">Transport: {m.transport}{m.host ? ` · ${m.host}` : ''}</p>
+          <h3>{t.declared.mcpServer(m.name)}</h3>
+          <p className="muted">{t.declared.transport(m.host ? `${m.transport} · ${m.host}` : m.transport)}</p>
           {m.command ? <Command text={[m.command, ...(m.args ?? [])].join(' ')} source={src} /> : null}
-          <Keys label="Environment variables (names only)" keys={m.envKeys} />
-          <Keys label="Headers (names only)" keys={m.headerKeys} />
+          <Keys label={t.declared.environment} keys={m.envKeys} />
+          <Keys label={t.declared.headers} keys={m.headerKeys} />
         </div>
       ))}
       {plugin.dependencies.length ? (
-        <div className="declared-item"><h3>Dependencies</h3><p className="muted">{plugin.dependencies.map((x) => (x.version ? `${x.name} ${x.version}` : x.name)).join(', ')}</p></div>
+        <div className="declared-item"><h3>{t.declared.dependencies}</h3><p className="muted">{plugin.dependencies.map((x) => (x.version ? `${x.name} ${x.version}` : x.name)).join(', ')}</p></div>
       ) : null}
-      <div className="declared-item"><h3>Prerequisites</h3>{prerequisites ? <p className="prereq">{prerequisites}</p> : <p className="muted">No prerequisites listed in README</p>}</div>
-      {d.notes.length ? <div className="declared-item"><h3>Also in this plugin</h3><p className="muted">{d.notes.join('; ')}</p></div> : null}
+      <div className="declared-item"><h3>{t.declared.prerequisites}</h3>{prerequisites ? <p className="prereq">{prerequisites}</p> : <p className="muted">{t.declared.noPrerequisites}</p>}</div>
+      {d.notes.length ? <div className="declared-item"><h3>{t.declared.notes}</h3><p className="muted">{d.notes.join('; ')}</p></div> : null}
     </section>
   );
 }

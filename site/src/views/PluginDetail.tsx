@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BRAND } from '../config.ts';
+import { t } from '../i18n.ts';
 import { CopyCommand } from '../components/CopyCommand.tsx';
 import { Declared } from '../components/Declared.tsx';
 import { DocBody } from '../components/DocBody.tsx';
 import { StateMessage } from '../components/StateMessage.tsx';
-import { TYPE_ICON, TYPE_LABEL } from '../components/ResultCard.tsx';
+import { TYPE_ICON } from '../components/ResultCard.tsx';
 import { Icon } from '../icons.tsx';
 import { useDocs } from '../docs.ts';
 import { prerequisites } from '../markdown/prerequisites.ts';
@@ -18,9 +18,7 @@ import type { Component, ComponentType, DocRef, Plugin } from '../../build/types
 import { NotFound } from './NotFound.tsx';
 
 type PluginRoute = Extract<Route, { name: 'plugin' }>;
-const GROUPS: { type: ComponentType; title: string }[] = [
-  { type: 'skill', title: 'Skills' }, { type: 'agent', title: 'Agents' }, { type: 'command', title: 'Commands' }, { type: 'hook', title: 'Hooks' }, { type: 'mcp', title: 'MCP servers' },
-];
+const GROUPS: ComponentType[] = ['skill', 'agent', 'command', 'hook', 'mcp'];
 
 function useNoindex(on: boolean) {
   useEffect(() => {
@@ -50,7 +48,7 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
   const missing = !!route.type && !target;
   const [open, setOpen] = useState<Set<string>>(() => new Set(target ? [target.id] : []));
   const heading = useRef<HTMLHeadingElement | null>(null);
-  useEffect(() => { document.title = `${plugin.displayName ?? plugin.name} · ${BRAND}`; }, [plugin]);
+  useEffect(() => { document.title = t.page.title(plugin.displayName ?? plugin.name); }, [plugin]);
   useEffect(() => { setOpen(new Set(target ? [target.id] : [])); }, [target?.id]);
   // A component link opens that row and moves focus to its heading (plugin-detail/AC-13).
   useEffect(() => { if (target && docs.status !== 'loading') heading.current?.focus(); }, [target?.id, docs.status]);
@@ -66,7 +64,7 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
   const authorUrl = safe(plugin.author?.url), homepage = safe(plugin.homepage), repository = safe(plugin.repository);
 
   const docError = docs.status === 'error' ? (
-    <StateMessage icon="x" title="Couldn’t load the documents" actions={<button type="button" className="outline-button" onClick={() => (docs.error.stale ? window.location.reload() : setAttempt((n) => n + 1))}>{docs.error.stale ? 'Reload page' : 'Retry'}</button>}>
+    <StateMessage icon="x" title={t.docs.failed} actions={<button type="button" className="outline-button" onClick={() => (docs.error.stale ? window.location.reload() : setAttempt((n) => n + 1))}>{docs.error.stale ? t.load.reload : t.load.retry}</button>}>
       <p>{docs.error.file}: {docs.error.message}</p>
     </StateMessage>
   ) : null;
@@ -79,23 +77,23 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
       <Disclosure key={c.id} title={c.name} icon={TYPE_ICON[c.type]} kind={c.type} open={open.has(c.id)} onToggle={(o) => toggle(c.id, o)}>
         <h4 tabIndex={-1} ref={target?.id === c.id ? heading : undefined}>{c.name}</h4>
         {c.description ? <p>{c.description}</p> : null}
-        {hook.map((h, i) => <p key={i} className="muted">Event {h.event}{h.matcher ? `, matcher ${h.matcher}` : ''}; see “Declared by this plugin”.</p>)}
-        {mcp.map((m) => <p key={m.name} className="muted">Transport {m.transport}; see “Declared by this plugin”.</p>)}
-        {c.doc ? (docs.status === 'loading' ? <p className="muted" role="status">Loading document…</p> : docError ?? <DocBody doc={c.doc} text={body} context={ctxFor(dirOf(c.doc))} baseLevel={5} />) : null}
-        <p><a href={pluginHref(plugin.name, c.type, c.slug)}>Link to component</a></p>
+        {hook.map((h, i) => <p key={i} className="muted">{t.detail.hookNote(h.event, h.matcher)}</p>)}
+        {mcp.map((m) => <p key={m.name} className="muted">{t.detail.mcpNote(m.transport)}</p>)}
+        {c.doc ? (docs.status === 'loading' ? <p className="muted" role="status">{t.docs.loading}</p> : docError ?? <DocBody doc={c.doc} text={body} context={ctxFor(dirOf(c.doc))} baseLevel={5} />) : null}
+        <p><a href={pluginHref(plugin.name, c.type, c.slug)}>{t.detail.componentLink}</a></p>
       </Disclosure>
     );
   };
 
   return (
     <>
-      {renamedFrom ? <p className="notice panel pad" role="status">Renamed from {renamedFrom}</p> : null}
-      {missing ? <p className="notice panel pad" role="status">Component not found. Showing the plugin instead.</p> : null}
-      <a className="back-link" href={homeHref(ui.lastQuery)}><Icon name="back" size={16} /> Back to catalogue</a>
+      {renamedFrom ? <p className="notice panel pad" role="status">{t.detail.renamedFrom(renamedFrom)}</p> : null}
+      {missing ? <p className="notice panel pad" role="status">{t.detail.componentMissing}</p> : null}
+      <a className="back-link" href={homeHref(ui.lastQuery)}><Icon name="back" size={16} /> {t.notFound.back}</a>
       <header className="detail-title">
         <span className="tile big type-plugin"><Icon name="box" size={28} /></span>
         <div>
-          <p className="card-meta"><span className="badge type-plugin">Plugin</span>{plugin.version ? <span className="version">v{plugin.version}</span> : null}</p>
+          <p className="card-meta"><span className="badge type-plugin">{t.type.one.plugin}</span>{plugin.version ? <span className="version">{t.card.version(plugin.version)}</span> : null}</p>
           <h1 tabIndex={-1}>{plugin.displayName ?? plugin.name}</h1>
           {plugin.description ? <p className="lead">{plugin.description}</p> : null}
         </div>
@@ -103,21 +101,21 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
       <div className="detail-grid">
         <div className="detail-main">
           <section className="panel pad" aria-labelledby="readme-h">
-            <h2 id="readme-h">README</h2>
-            {!readme ? <p className="muted">No README is provided.</p> : docs.status === 'loading' ? <p className="muted" role="status">Loading document…</p> : docError ?? <DocBody doc={readme} text={documents?.readme} context={ctxFor('')} baseLevel={3} />}
+            <h2 id="readme-h">{t.detail.readme}</h2>
+            {!readme ? <p className="muted">{t.detail.noReadme}</p> : docs.status === 'loading' ? <p className="muted" role="status">{t.docs.loading}</p> : docError ?? <DocBody doc={readme} text={documents?.readme} context={ctxFor('')} baseLevel={3} />}
           </section>
           {plugin.components.length ? (
             <section className="panel pad" aria-labelledby="components-h">
-              <h2 id="components-h">Components</h2>
-              {GROUPS.map((g) => { const list = plugin.components.filter((c) => c.type === g.type); return list.length ? (<div key={g.type} className="group"><h3>{g.title}</h3>{list.map(component)}</div>) : null; })}
+              <h2 id="components-h">{t.detail.components}</h2>
+              {GROUPS.map((type) => { const list = plugin.components.filter((c) => c.type === type); return list.length ? (<div key={type} className="group"><h3>{t.type.group[type]}</h3>{list.map(component)}</div>) : null; })}
             </section>
           ) : null}
           {others.length ? (
             <section className="panel pad" aria-labelledby="docs-h">
-              <h2 id="docs-h">Documents</h2>
+              <h2 id="docs-h">{t.detail.documents}</h2>
               {others.map((d) => (
-                <Disclosure key={d.id} title={d.id === 'changelog' ? 'CHANGELOG' : d.title} icon="docs" open={open.has(d.id)} onToggle={(o) => toggle(d.id, o)}>
-                  {docs.status === 'loading' ? <p className="muted" role="status">Loading document…</p> : docError ?? <DocBody doc={d} text={documents?.[d.id]} context={ctxFor(dirOf(d))} baseLevel={3} />}
+                <Disclosure key={d.id} title={d.id === 'changelog' ? t.detail.changelog : d.title} icon="docs" open={open.has(d.id)} onToggle={(o) => toggle(d.id, o)}>
+                  {docs.status === 'loading' ? <p className="muted" role="status">{t.docs.loading}</p> : docError ?? <DocBody doc={d} text={documents?.[d.id]} context={ctxFor(dirOf(d))} baseLevel={3} />}
                 </Disclosure>
               ))}
             </section>
@@ -126,22 +124,22 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
         </div>
         <aside className="detail-side">
           <section className="panel pad" aria-labelledby="install-h">
-            <h2 id="install-h">Installation</h2>
+            <h2 id="install-h">{t.detail.installation}</h2>
             <ol className="steps">
-              <li><p>1. Add the marketplace</p><CopyCommand command={catalog.marketplace.setupCommand} label="Copy marketplace setup command" /></li>
-              <li><p>2. Install the plugin</p><CopyCommand command={plugin.install.command} label={`Copy install command for ${plugin.name}`} /></li>
+              <li><p>{t.detail.stepMarketplace}</p><CopyCommand command={catalog.marketplace.setupCommand} label={t.copy.setupLabel} /></li>
+              <li><p>{t.detail.stepPlugin}</p><CopyCommand command={plugin.install.command} label={t.copy.installLabel(plugin.name)} /></li>
             </ol>
           </section>
           <section className="panel pad" aria-labelledby="info-h">
-            <h2 id="info-h">Plugin info</h2>
+            <h2 id="info-h">{t.detail.info}</h2>
             <dl className="info">
-              {plugin.author ? <div><dt>Author</dt><dd>{authorUrl ? <a href={authorUrl} rel="noopener noreferrer">{plugin.author.name}</a> : plugin.author.name}</dd></div> : null}
-              {plugin.license ? <div><dt>License</dt><dd>{plugin.license}</dd></div> : null}
-              {plugin.version ? <div><dt>Version</dt><dd>{plugin.version}</dd></div> : null}
-              <div><dt>Updated</dt><dd>{formatDate(plugin.updatedAt)}</dd></div>
-              <div><dt>Source</dt><dd><a href={plugin.source.url} rel="noopener noreferrer">{plugin.source.path}</a></dd></div>
-              {homepage ? <div><dt>Homepage</dt><dd><a href={homepage} rel="noopener noreferrer">{homepage}</a></dd></div> : null}
-              {repository ? <div><dt>Repository</dt><dd><a href={repository} rel="noopener noreferrer">{repository}</a></dd></div> : null}
+              {plugin.author ? <div><dt>{t.detail.author}</dt><dd>{authorUrl ? <a href={authorUrl} rel="noopener noreferrer">{plugin.author.name}</a> : plugin.author.name}</dd></div> : null}
+              {plugin.license ? <div><dt>{t.detail.license}</dt><dd>{plugin.license}</dd></div> : null}
+              {plugin.version ? <div><dt>{t.detail.version}</dt><dd>{plugin.version}</dd></div> : null}
+              <div><dt>{t.detail.updated}</dt><dd>{formatDate(plugin.updatedAt)}</dd></div>
+              <div><dt>{t.detail.source}</dt><dd><a href={plugin.source.url} rel="noopener noreferrer">{plugin.source.path}</a></dd></div>
+              {homepage ? <div><dt>{t.detail.homepage}</dt><dd><a href={homepage} rel="noopener noreferrer">{homepage}</a></dd></div> : null}
+              {repository ? <div><dt>{t.detail.repository}</dt><dd><a href={repository} rel="noopener noreferrer">{repository}</a></dd></div> : null}
             </dl>
           </section>
         </aside>
@@ -158,8 +156,8 @@ export function PluginDetail({ route, loaded }: { route: PluginRoute; loaded: Lo
     if (res.kind === 'live' && res.from) { window.history.replaceState(null, '', pluginHref(res.name, route.type, route.slug)); setRenamedFrom(res.from); }
     else setRenamedFrom(undefined);
   }, [res, route.type, route.slug]);
-  useEffect(() => { if (res.kind !== 'live') document.title = `Not found · ${BRAND}`; }, [res.kind]);
-  if (res.kind === 'removed') return <NotFound title="This plugin was removed">It is no longer in the catalogue.</NotFound>;
+  useEffect(() => { if (res.kind !== 'live') document.title = t.page.title(t.notFound.title); }, [res.kind]);
+  if (res.kind === 'removed') return <NotFound title={t.notFound.removedTitle}>{t.notFound.removedText}</NotFound>;
   if (res.kind === 'unknown') return <NotFound />;
   return <PluginView plugin={loaded.plugins.get(res.name)!} loaded={loaded} route={route} renamedFrom={renamedFrom} />;
 }

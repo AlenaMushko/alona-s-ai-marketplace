@@ -3,7 +3,7 @@ Spec ID: marketplace-website
 Parent: none
 Created: 2026-12-23
 Status: approved (2026-12-23)
-Revision: 1, 2026-12-23 (change record: [`spec-revision-1.md`](spec-revision-1.md); approved design: [`design.md`](design.md))
+Revision: 2, 2026-12-23: `search-cards/AC-26` added at the maintainer's request, no other change. Revision 1, 2026-12-23 (change record: [`spec-revision-1.md`](spec-revision-1.md); approved design: [`design.md`](design.md))
 Supersedes: none (revises the draft V1 in place)
 
 One file holds the umbrella and four sub-feature specs. Each sub-feature has its own header, and its IDs (`US-n`, `AC-n`, `EC-n`) are unique inside it. Elsewhere cite `<slug>/AC-n`, for example `search-cards/AC-7`. Nothing here is implemented. If a sub-feature is later split into its own directory, it moves as written.
@@ -11,7 +11,7 @@ One file holds the umbrella and four sub-feature specs. Each sub-feature has its
 | Sub-feature (Spec ID) | Scope | ACs |
 | :- | :- | :- |
 | `data-pipeline` | Repository files and Git history → `catalog.json`, search index, document files | 15 |
-| `search-cards` | Home, search, filters, sort, result cards, install command, states, theme, footer | 25 |
+| `search-cards` | Home, search, filters, sort, result cards, install command, states, theme, footer, UI strings | 26 |
 | `plugin-detail` | Detail view, Markdown rendering, declared metadata, deep links, renames | 16 |
 | `ci-deploy` | Workflow, Pages, build output, CSP, site-wide limits | 15 |
 
@@ -323,6 +323,7 @@ Search ids:
 - **AC-23** (US-4) The header shall hold a "Setup guide" disclosure showing the setup command (AC-15 format) with a copy control; it shall close on Escape (focus returns to its button) and on route change.
 - **AC-24** (US-7) The app shall offer Light (Atlas), Dark (Graphite) and System themes. WHEN nothing is stored, the theme follows `prefers-color-scheme` (System) and updates when it changes. The control is one icon button that switches between Light and Dark, with no separate System control. WHEN the chosen theme differs from the system preference, the app shall store only `atlas` or `graphite` under one fixed `localStorage` key; WHEN it equals the system preference, the app removes the key, which is System. The stored value is validated against those two values on read, every storage access is in `try/catch` (memory fallback), and the theme is applied before first paint by a same-origin script file in `<head>` (compatible with `script-src 'self'`).
 - **AC-25** (US-7) The footer shall show the brand, a link to the GitHub repository, a link to the repository `README.md` labelled Documentation, and a link to the root `LICENSE` labelled with `marketplace.license` (the label "License" when the field is absent). All URLs are built from `build.repository` and `build.commit` and carry `rel="noopener noreferrer"`.
+- **AC-26** (US-7) Every static UI string, including accessibility labels, page metadata and error messages, shall be defined in one typed file, `site/src/i18n.ts`; catalogue content shall stay in the generated data, and no i18n dependency shall be added.
 
 States (parametrised): WHILE the app is in a state listed in EC-1 to EC-5, the app shall show that state's content.
 
@@ -381,6 +382,7 @@ After `data-pipeline`, with `ci-deploy`'s `site` job in place. Reuses the card c
 | AC-23 | e2e | same | Open, Escape, focus return, route change; clipboard read-back |
 | AC-24 | e2e | same | `colorScheme` emulation both ways with a live change; stored choice after reload;  storage blocked; choosing the system's own theme removes the key; a hostile stored value; no flash (theme set before first paint) |
 | AC-25 | e2e | same | Fixture repository and commit; `LICENSE` present and absent |
+| AC-26 | unit | `site/tests/build/i18n.test.ts` | Parses every source file; hardcoded text in JSX, a label or an error message fails |
 
 ## Untrusted inputs
 Query text, and catalogue strings that originate in plugin files. Handling: React text nodes only, a 200-character cap, and clipboard text built from validated names (AC-19).

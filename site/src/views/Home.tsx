@@ -8,10 +8,9 @@ import { homeHref } from '../router.ts';
 import { repositorySlug, type Loaded } from '../data.ts';
 import { search, truncateQuery } from '../search/search.ts';
 import { CLEARED, INITIAL, facets as computeFacets, filterEntries, filtersActive, type Filters } from '../search/filters.ts';
-import { SORTS, defaultSort, sortEntries, type SortKey } from '../search/sort.ts';
+import { SORT_KEYS, defaultSort, sortEntries, type SortKey } from '../search/sort.ts';
 import { ui } from '../ui-state.ts';
-import { HINT } from '../strings.ts';
-import { BRAND } from '../config.ts';
+import { t } from '../i18n.ts';
 import type { LoadState } from '../App.tsx';
 
 const PAGE = 20;
@@ -32,9 +31,9 @@ function Hero() {
   return (
     <section className="hero panel">
       <div>
-        <p className="eyebrow"><span className="dot" aria-hidden="true" />Claude Code plugins</p>
-        <h1 tabIndex={-1}>Find your next<br /><span>building block.</span></h1>
-        <p className="lead">Browse the plugins, skills, agents, commands, hooks and MCP servers in {BRAND}, then copy the command that installs them.</p>
+        <p className="eyebrow"><span className="dot" aria-hidden="true" />{t.hero.eyebrow}</p>
+        <h1 tabIndex={-1}>{t.hero.titleStart}<br /><span>{t.hero.titleEnd}</span></h1>
+        <p className="lead">{t.hero.lead}</p>
       </div>
       <svg className="artwork" viewBox="0 0 320 220" aria-hidden="true" focusable="false">
         <rect width="320" height="220" rx="22" fill="var(--art-bg)" />
@@ -62,12 +61,12 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
   useEffect(() => { setQ(routeQ); setDebounced(routeQ); }, [routeQ]);
   useEffect(() => { ui.lastQuery = truncateQuery(debounced); }, [debounced]);
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setDebounced(q);
       setShown(PAGE);
       if (window.location.hash.startsWith('#/') && !window.location.hash.startsWith('#/plugin')) window.history.replaceState(null, '', homeHref(truncateQuery(q)));
     }, DEBOUNCE_MS);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [q]);
   useEffect(() => {
     if (window.matchMedia('(min-width: 768px) and (pointer: fine)').matches) input.current?.focus({ preventScroll: true });
@@ -85,8 +84,8 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
   const count = sorted.length;
 
   useEffect(() => {
-    const t = window.setTimeout(() => setAnnounce(`${count} ${count === 1 ? 'result' : 'results'}`), 300);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setAnnounce(t.results.count(count)), 300);
+    return () => window.clearTimeout(timer);
   }, [count]);
 
   const change = (f: Filters) => { ui.filters = f; setFilters(f); setShown(PAGE); };
@@ -96,29 +95,29 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
   const empty = ready && state.loaded.catalog.plugins.length === 0;
   const disabled = !ready || empty;
   const repo = repositorySlug();
-  const hint = state.status === 'loading' ? 'Search will be available when the catalogue loads.'
-    : state.status === 'error' ? 'Retry loading the catalogue to search.'
-    : empty ? 'Search is unavailable until plugins are published.' : HINT;
+  const hint = state.status === 'loading' ? t.search.hintLoading
+    : state.status === 'error' ? t.search.hintError
+    : empty ? t.search.hintEmpty : t.search.hint;
 
   return (
     <>
       <Hero />
-      <section className="search-block" aria-label="Search">
-        <label htmlFor="q" className="search-label">Search the marketplace</label>
+      <section className="search-block" aria-label={t.search.region}>
+        <label htmlFor="q" className="search-label">{t.search.label}</label>
         <div className={`search-box panel${disabled ? ' is-disabled' : ''}`}>
           <Icon name="search" size={20} />
           <input id="q" ref={input} type="search" value={q} maxLength={200} disabled={disabled} autoComplete="off" spellCheck={false} aria-describedby="q-hint"
             onChange={(e) => setQ(e.target.value)} />
-          {q && !disabled ? <button type="button" className="clear" aria-label="Clear search" onClick={clearSearch}><Icon name="x" size={18} /></button> : null}
+          {q && !disabled ? <button type="button" className="clear" aria-label={t.search.clear} onClick={clearSearch}><Icon name="x" size={18} /></button> : null}
         </div>
         <p id="q-hint" className="hint">{hint}</p>
       </section>
 
-      {state.status === 'loading' ? <StateMessage icon="pulse" title="Loading plugins and search data…" busy /> : null}
+      {state.status === 'loading' ? <StateMessage icon="pulse" title={t.load.busy} busy /> : null}
       {state.status === 'error' ? (
-        <StateMessage icon="x" title="Couldn’t load the catalogue" actions={<button type="button" className="outline-button" onClick={retry}>Retry</button>}>
+        <StateMessage icon="x" title={t.load.failed} actions={<button type="button" className="outline-button" onClick={retry}>{t.load.retry}</button>}>
           <p>{state.error.file}: {state.error.message}</p>
-          <p><a href={`https://github.com/${repo}`} rel="noopener noreferrer">Open the repository</a></p>
+          <p><a href={`https://github.com/${repo}`} rel="noopener noreferrer">{t.load.openRepository}</a></p>
         </StateMessage>
       ) : null}
       {empty ? (
@@ -135,32 +134,32 @@ export function Home({ state, q: routeQ, retry }: { state: LoadState; q: string;
           <FilterPanel filters={filters} facets={facets} searching={searching} wide={wide} open={open} onToggle={() => setOpen((o) => !o)} onChange={change} />
           <div className="results">
             <div className="results-head">
-              <h2>{searching ? 'Search results' : 'Marketplace catalogue'}</h2>
+              <h2>{searching ? t.results.searching : t.results.browsing}</h2>
               <p className="count" role="status">{announce}</p>
               <label className="sort">
-                <span>Sort by</span>
+                <span>{t.sort.label}</span>
                 <span className="select-wrap">
                   <select value={sortKey} onChange={(e) => pick(e.target.value as SortKey)}>
-                    {SORTS.map((s) => <option key={s.key} value={s.key} disabled={s.key === 'relevance' && !searching}>{s.label}</option>)}
+                    {SORT_KEYS.map((k) => <option key={k} value={k} disabled={k === 'relevance' && !searching}>{t.sort[k]}</option>)}
                   </select>
                   <Icon name="chevron" size={16} />
                 </span>
               </label>
             </div>
             {filters.types?.length === 0 ? <EmptyMarketplace repository={repo} /> : count === 0 ? (
-              <StateMessage icon="search" title="No matching results"
+              <StateMessage icon="search" title={t.results.noneTitle}
                 actions={<>
-                  {filtersActive(filters) ? <button type="button" className="outline-button" onClick={() => change(CLEARED)}>Clear filters</button> : null}
-                  {searching ? <button type="button" className="outline-button" onClick={clearSearch}>Clear search</button> : null}
+                  {filtersActive(filters) ? <button type="button" className="outline-button" onClick={() => change(CLEARED)}>{t.filters.clear}</button> : null}
+                  {searching ? <button type="button" className="outline-button" onClick={clearSearch}>{t.search.clear}</button> : null}
                 </>}>
-                <p>Try adjusting your search or removing some filters.</p>
+                <p>{t.results.noneText}</p>
               </StateMessage>
             ) : (
               <>
                 <div className="grid">
                   {sorted.slice(0, shown).map((e) => <ResultCard key={e.id} entry={e} plugin={loaded.plugins.get(e.plugin)!} query={debounced} />)}
                 </div>
-                {shown < count ? <div className="more"><button type="button" className="outline-button" onClick={() => setShown((n) => n + PAGE)}>Show more</button></div> : null}
+                {shown < count ? <div className="more"><button type="button" className="outline-button" onClick={() => setShown((n) => n + PAGE)}>{t.results.showMore}</button></div> : null}
               </>
             )}
           </div>

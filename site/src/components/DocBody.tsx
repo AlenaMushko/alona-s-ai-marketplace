@@ -1,14 +1,12 @@
 import { Suspense, lazy } from 'react';
 import type { LinkContext } from '../markdown/policy.ts';
 import type { DocRef } from '../../build/types.ts';
+import { t } from '../i18n.ts';
 
 // The Markdown renderer is a separate chunk, fetched only when a detail view opens (plugin-detail/AC-4).
 const Markdown = lazy(() => import('./Markdown.tsx'));
 
-const FIELDS: [string, string][] = [
-  ['name', 'Name'], ['description', 'Description'], ['model', 'Model'], ['tools', 'Tools'], ['disallowedTools', 'Disallowed tools'],
-  ['allowed-tools', 'Allowed tools'], ['disallowed-tools', 'Disallowed tools'], ['version', 'Version'], ['license', 'License'],
-];
+const FIELDS: [string, string][] = Object.entries(t.docs.fields);
 
 /** Frontmatter is shown as a labelled list of text, never as Markdown (plugin-detail/AC-3). */
 function Frontmatter({ data }: { data?: DocRef['frontmatter'] }) {
@@ -25,13 +23,13 @@ export function DocBody({ doc, text, context, baseLevel }: { doc: DocRef; text: 
   return (
     <div className="doc-body">
       <Frontmatter data={doc.frontmatter} />
-      {text === undefined ? <p className="muted">This document is not available.</p> : (
-        <Suspense fallback={<p className="muted" role="status">Loading document…</p>}>
+      {text === undefined ? <p className="muted">{t.docs.unavailable}</p> : (
+        <Suspense fallback={<p className="muted" role="status">{t.docs.loading}</p>}>
           <Markdown text={text} context={context} baseLevel={baseLevel} />
         </Suspense>
       )}
       {doc.truncated ? (
-        <p className="notice" role="status">This document is truncated. <a href={doc.sourceUrl} rel="noopener noreferrer">Read the full file on GitHub</a>.</p>
+        <p className="notice" role="status">{t.docs.truncated} <a href={doc.sourceUrl} rel="noopener noreferrer">{t.docs.readOnGitHub}</a>.</p>
       ) : null}
     </div>
   );

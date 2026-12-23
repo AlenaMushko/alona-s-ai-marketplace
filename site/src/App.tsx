@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRAND } from './config.ts';
+import { t } from './i18n.ts';
 import { Footer } from './components/Footer.tsx';
 import { Header } from './components/Header.tsx';
 import { LoadError, TIMEOUT_MS, load, type Loaded } from './data.ts';
@@ -15,10 +16,10 @@ function useCatalogue(): [LoadState, () => void] {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const ctl = new AbortController();
-    const timer = window.setTimeout(() => { ctl.abort(); setState({ status: 'error', error: new LoadError('catalog', 'Loading took longer than 10 seconds.') }); }, TIMEOUT_MS);
+    const timer = window.setTimeout(() => { ctl.abort(); setState({ status: 'error', error: new LoadError('catalog', t.load.timeout) }); }, TIMEOUT_MS);
     load(ctl.signal)
       .then((loaded) => { window.clearTimeout(timer); setState({ status: 'ready', loaded }); })
-      .catch((e: unknown) => { window.clearTimeout(timer); if (!ctl.signal.aborted) setState({ status: 'error', error: e instanceof LoadError ? e : new LoadError('catalog', 'Unexpected error.') }); });
+      .catch((e: unknown) => { window.clearTimeout(timer); if (!ctl.signal.aborted) setState({ status: 'error', error: e instanceof LoadError ? e : new LoadError('catalog', t.load.unexpected) }); });
     return () => { window.clearTimeout(timer); ctl.abort(); };
   }, [attempt]);
   const retry = useCallback(() => {
@@ -41,11 +42,11 @@ export function App() {
     window.scrollTo(0, 0);
     main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [route]);
-  useEffect(() => { if (route.name !== 'plugin') document.title = route.name === 'notfound' ? `Not found · ${BRAND}` : BRAND; }, [route]);
+  useEffect(() => { if (route.name !== 'plugin') document.title = route.name === 'notfound' ? t.page.title(t.notFound.title) : BRAND; }, [route]);
 
   return (
     <>
-      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.querySelector<HTMLElement>('h1')?.focus(); }}>Skip to content</a>
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.querySelector<HTMLElement>('h1')?.focus(); }}>{t.page.skipToContent}</a>
       <Header setupCommand={loaded?.catalog.marketplace.setupCommand} route={route} />
       <main id="main" ref={main} className="container main">
         {route.name === 'home' ? <Home state={state} q={route.q} retry={retry} /> : null}
