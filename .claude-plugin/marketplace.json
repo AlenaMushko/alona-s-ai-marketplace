@@ -8,7 +8,7 @@
     {
       "name": "engineering-paved-path",
       "source": "./plugins/engineering-paved-path",
-      "description": "Twelve engineering skills for TypeScript projects",
+      "description": "Twelve engineering skills for TypeScript projects: architecture, React, Fastify, PostgreSQL, Drizzle, Zod, testing, security and diagrams",
       "category": "development",
       "tags": [
         "architecture",
@@ -20,7 +20,7 @@
     {
       "name": "research-tools",
       "source": "./plugins/research-tools",
-      "description": "Read-only researcher for codebase and web questions",
+      "description": "Read-only researcher for codebase and web questions, with evidence for every conclusion",
       "category": "productivity",
       "tags": [
         "research",
@@ -30,7 +30,7 @@
     {
       "name": "architecture-review",
       "source": "./plugins/architecture-review",
-      "description": "Read-only architecture reviewer for diffs, paths and plans",
+      "description": "Read-only architecture reviewer for diffs, paths and implementation plans",
       "category": "development",
       "tags": [
         "architecture",
@@ -40,7 +40,7 @@
     {
       "name": "sdd-engineering",
       "source": "./plugins/sdd-engineering",
-      "description": "Spec Driven Development from the specification to the verified result",
+      "description": "Spec Driven Development: write a spec, plan it, implement it test-first with backend and UI agents, and verify the result",
       "category": "development",
       "tags": [
         "sdd",
