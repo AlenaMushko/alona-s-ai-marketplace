@@ -53,8 +53,37 @@ jobs:
           tar -xzf "$archive" gitleaks
           ./gitleaks git --redact --no-banner "$GITHUB_WORKSPACE"
 
-  # The marketplace website (specs/marketplace-website). It is a separate consumer of the repository files:
-  # it builds the catalogue from the manifests, tests the site and uploads the output. It never deploys.
+  # The marketplace website (specs/marketplace-website) is a separate consumer of the repository files.
+  # `site-build` shows on its own whether the site builds: it has no `needs`, so it reports a result even when
+  # `validate` fails. It builds the catalogue from the manifests and uploads the output. It never deploys.
+  site-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the build derives dates from Git history and fails on a shallow checkout
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Upload the site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+
+  # Type-check, unit and browser tests of the website. The browser tests build their own fixture catalogue.
   site:
     needs: validate
     runs-on: ubuntu-latest
@@ -77,19 +106,12 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
-      - name: Upload the site
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site/dist
-
   # Needs Pages enabled with source "GitHub Actions" (plan.md, gate G0b).
   deploy:
-    needs: [validate, site]
+    needs: [validate, site-build, site]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -495,12 +495,12 @@ Goals: a site that rebuilds on every push to `main` after validation; least-priv
 - **US-3** As a visitor, the site loads nothing from third parties and stores nothing except my theme choice.
 
 ## Acceptance criteria (EARS)
-- **AC-1** (US-1) The workflow shall add a `site` job (`needs: validate`) and a `deploy` job (`needs: [validate, site]`) to the existing `validate.yml`, without path filters, and `deploy` shall run only for `push` to `refs/heads/main`.
+- **AC-1** (US-1) The workflow shall add a `site-build` job (build only, no `needs`, so its result shows even when `validate` fails), a `site` job (type-check and tests, `needs: validate`) and a `deploy` job (`needs: [validate, site-build, site]`) to the existing `validate.yml`, without path filters, and `deploy` shall run only for `push` to `refs/heads/main`.
 - **AC-2** (US-2) WHEN the trigger is a pull request, the workflow shall build and test the site and shall not deploy; IF `validate` fails, THEN no deployment shall happen.
 - **AC-3** (US-1) The workflow shall grant `pages: write` and `id-token: write` only to the `deploy` job, keep `contents: read` as the default, use no secrets and no `pull_request_target`, and pin every action by full commit SHA (`configure-pages`, `upload-pages-artifact`, `deploy-pages` are the official actions; current versions chosen at implementation [Verified: the two guides list different majors]).
-- **AC-4** (US-1) The `deploy` job shall use `environment: github-pages` and `concurrency: pages` with `cancel-in-progress: false` (A-8), and shall deploy the artifact built by the `site` job from the same `github.sha`, with no second build.
-- **AC-5** (US-2) The ruleset's required checks shall include the `site` job (research A5; a manual setting).
-- **AC-6** (US-1) The `site` job shall check out the full history (`fetch-depth: 0`; `data-pipeline/AC-14`) and shall run Node `>=22.18` (`engines` in `site/package.json` and a `node-version` in the workflow that resolves to 22.18 or later), `npm ci` against a lockfile, with `.npmrc` `ignore-scripts=true` and `engine-strict=true`, and shall run the TypeScript build scripts through Node type stripping (`erasableSyntaxOnly`, `.ts` import extensions, no enums or parameter properties). [Verified: the Node 22 docs history lists "Type stripping is enabled by default" and no experimental warning from v22.18.0; also run locally on 22.23.5. The floor also satisfies the selected tools' `engines` fields on npm, 2026-12-23: vite 8.4.5 `^20.19||>=22.12`, vitest 5.1.2 `^22.12||^24||>=26`, @vitejs/plugin-react 6.4.0 `^20.19||>=22.12`, @axe-core/playwright 4.14.1 `>=22.12`, eslint 10.17.0 `^22.13||>=24`, Playwright 1.66.1 `>=20`. `validate.yml` pins `node-version: 22`, which resolves to the latest 22.x. The root `CONTRIBUTING.md` says "Node 22 or later"; that stays true for root scripts, and `site/` documents 22.18 in its own README.]
+- **AC-4** (US-1) The `deploy` job shall use `environment: github-pages` and `concurrency: pages` with `cancel-in-progress: false` (A-8), and shall deploy the artifact built by the `site-build` job from the same `github.sha`, with no second build.
+- **AC-5** (US-2) The ruleset's required checks shall include the `site-build` and `site` jobs (research A5; a manual setting).
+- **AC-6** (US-1) The `site-build` and `site` jobs shall each check out the full history (`fetch-depth: 0`; `data-pipeline/AC-14`) and shall run Node `>=22.18` (`engines` in `site/package.json` and a `node-version` in the workflow that resolves to 22.18 or later), `npm ci` against a lockfile, with `.npmrc` `ignore-scripts=true` and `engine-strict=true`, and shall run the TypeScript build scripts through Node type stripping (`erasableSyntaxOnly`, `.ts` import extensions, no enums or parameter properties). [Verified: the Node 22 docs history lists "Type stripping is enabled by default" and no experimental warning from v22.18.0; also run locally on 22.23.5. The floor also satisfies the selected tools' `engines` fields on npm, 2026-12-23: vite 8.4.5 `^20.19||>=22.12`, vitest 5.1.2 `^22.12||^24||>=26`, @vitejs/plugin-react 6.4.0 `^20.19||>=22.12`, @axe-core/playwright 4.14.1 `>=22.12`, eslint 10.17.0 `^22.13||>=24`, Playwright 1.66.1 `>=20`. `validate.yml` pins `node-version: 22`, which resolves to the latest 22.x. The root `CONTRIBUTING.md` says "Node 22 or later"; that stays true for root scripts, and `site/` documents 22.18 in its own README.]
 - **AC-7** (US-1) The build shall set Vite `base` to `/alona-s-ai-marketplace/` and shall build every asset and data URL from `import.meta.env.BASE_URL`.
 - **AC-8** (US-3) The build shall write into `index.html` a `<meta http-equiv="Content-Security-Policy">` tag with `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`, and the app shall use no inline script, inline event handler or inline style attribute. `frame-ancestors` cannot be set by a meta tag, so framing protection is unavailable (A-5).
 - **AC-9** (US-3) The app shall not use cookies, `sessionStorage` or IndexedDB, and shall use `localStorage` only for the theme key of `search-cards/AC-24`; state that outlives a view (query, filters, sort, command form) lives in memory or the URL.
@@ -530,24 +530,24 @@ Goals: a site that rebuilds on every push to `main` after validation; least-priv
 - Build warnings go to the job log and the job summary. Verified manually on the first run.
 
 ## Dependencies and rollout
-After `data-pipeline`; `deploy` is switched on last (umbrella rollout order). The research's A5 gains: Pages source = GitHub Actions, and `site` as a required check.
+After `data-pipeline`; `deploy` is switched on last (umbrella rollout order). The research's A5 gains: Pages source = GitHub Actions, and `site-build` and `site` as required checks.
 
 ## Verification
 | AC | Level | Where | Fixture |
 | :- | :- | :- | :- |
-| AC-1 | integration | workflow check script in the `site` job | `validate.yml` parsed |
+| AC-1 | integration | root `tests/workflow.test.mjs`, run in the `validate` job | `validate.yml` parsed |
 | AC-2 | manual | First test pull request, then a deliberately failing `validate` | Needs real Actions runs; recorded in the PR |
 | AC-3 | integration | workflow check script | `validate.yml` parsed (permissions, SHAs, trigger names) |
 | AC-4 | manual | First two runs on `main` | Real Actions runs |
 | AC-5 | manual | Repository ruleset | Maintainer setting |
-| AC-6 | integration | `site` job | `engines`, lockfile, `.npmrc`, a script run with Node 22.18; `fetch-depth: 0` in the parsed workflow |
+| AC-6 | integration | `site-build` and `site` jobs | `engines`, lockfile, `.npmrc`, a script run with Node 22.18; `fetch-depth: 0` in the parsed workflow |
 | AC-7 | e2e | `site/tests/e2e/` | Built output served from `/alona-s-ai-marketplace/` |
 | AC-8 | e2e | same | CSP meta present; zero CSP violations in a full session |
 | AC-9 | e2e | same | `document.cookie`, `sessionStorage`, IndexedDB empty and `localStorage` empty (no choice) or holding only the theme key (after a choice) |
 | AC-10 | e2e | same | Recorded requests: only the site's own origin |
-| AC-11 | integration | `site` job scan of `dist/` | Built output with the allowlist |
+| AC-11 | integration | `site-build` job scan of `dist/` | Built output with the allowlist |
 | AC-12 | integration | `site` job | Oversized and symlinked fixture outputs fail; E2E run with the data files removed after load (EC-5) |
-| AC-13 | integration | `site` job | Built `index.html`, `robots.txt`, `sitemap.xml` |
+| AC-13 | integration | `site-build` job | Built `index.html`, `robots.txt`, `sitemap.xml` |
 | AC-14 | integration | `site/tests/build/` | Build on a clean fixture; `git status` stays clean |
 | AC-15 | integration | script over `package.json` and workflow | A forbidden dependency added to a fixture manifest fails |
 
