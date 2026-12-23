@@ -4,3 +4,11 @@ node_modules/
 .env
 .env.*
 .claude/settings.local.json
+
+# marketplace website build output and generated data
+site/dist/
+site/public/data/
+site/test-results/
+site/playwright-report/
+site/.generated/
+site/.e2e/

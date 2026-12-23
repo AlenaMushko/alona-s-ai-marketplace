@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alenamushko.github.io/alona-s-ai-marketplace/sitemap.xml

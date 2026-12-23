@@ -1,0 +1,18 @@
+/* Theme tokens from the approved Figma Make prototype (design-reference/tokens.css). The first selector also serves the page before the theme script runs. */
+:root, [data-concept] {
+  --display: Georgia, serif;
+  --page: #f3f1ff; --header: #faf8ff; --sidebar: #faf8ff; --panel: #fdfbff; --soft: #f1edfd; --hover: #eee8fa;
+  --line: #d8cfee; --control-line: #8d7caa; --ink: #272040; --muted: #554c6d;
+  --accent: #624bc6; --accent-ink: #553baa; --accent-soft: #e9dffc; --on-accent: #fff;
+  --radius: 22px; --small-radius: 12px;
+  --art-bg: #e9e0fb; --art-grid: #baa7e4; --art-card: #faf7ff; --art-outline: #947cd4;
+  --type-plugin: #553baa; --type-skill: #255778; --type-agent: #7e3e63; --type-command: #78501c; --type-hook: #884337; --type-mcp: #286568;
+}
+[data-concept='graphite'] {
+  --page: #141619; --header: #191c20; --sidebar: #191c20; --panel: #202429; --soft: #191c20; --hover: #292e35;
+  --line: #353b43; --control-line: #747f8d; --ink: #f1f3f5; --muted: #a4adb9;
+  --accent: #5ec9b5; --accent-ink: #5ec9b5; --accent-soft: #292e35; --on-accent: #141619;
+  --art-bg: #292e35; --art-grid: #49525e; --art-card: #202429; --art-outline: #74808e;
+  --type-plugin: #cab9f4; --type-skill: #a5c7e7; --type-agent: #e0abcc; --type-command: #e6bc86; --type-hook: #e6a79d; --type-mcp: #9bcfca;
+  color-scheme: dark;
+}
