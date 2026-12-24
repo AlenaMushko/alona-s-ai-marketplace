@@ -96,7 +96,7 @@ h1, h2, h3, .brand-text { font-family: var(--display); }
 .filter-count { font-variant-numeric: tabular-nums; color: var(--muted); }
 
 /* Card */
-.card { padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.card { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .card:hover { border-color: var(--accent); background: var(--hover); }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--small-radius); background: var(--soft); border: 1px solid var(--line); }
@@ -114,9 +114,11 @@ h1, h2, h3, .brand-text { font-family: var(--display); }
 .description { font-size: 14px; line-height: 20px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pills li { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); font-size: 12px; }
-.card-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.card-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .copy-status { min-height: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+/* The empty live region stays in the DOM for screen readers but must not add a gap under the actions. */
+.card .copy-status:empty { margin-top: -10px; }
 mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
 
 /* Copy command */
