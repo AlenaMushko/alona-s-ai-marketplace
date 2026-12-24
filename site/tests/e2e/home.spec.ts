@@ -21,6 +21,18 @@ test.describe('search-cards: home', () => {
     await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
   });
 
+  test('every card pins its footer and actions to the bottom padding', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('./');
+    await ready(page);
+    const gaps = await cards(page).evaluateAll((els) => els.map((card) => {
+      const actions = card.querySelector('.card-actions')!.getBoundingClientRect();
+      const style = getComputedStyle(card);
+      return Math.round(card.getBoundingClientRect().bottom - actions.bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth));
+    }));
+    expect(gaps).toEqual(gaps.map(() => 0));
+  });
+
   test('searching covers every type, highlights with mark, and a typo still finds it (AC-1, AC-6, AC-13)', async ({ page }) => {
     await page.goto('./');
     await ready(page);
