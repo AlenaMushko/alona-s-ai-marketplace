@@ -1,6 +1,6 @@
 ---
 name: run-plan
-description: Carries out an approved spec and plan to the end - locked acceptance tests first, then code by backend and UI implementers, then an independent verification and architecture review, with a limited number of fix rounds and a final report. Continues an interrupted run. Never commits or pushes.
+description: Carries out an approved spec and plan to the end - locked acceptance tests first, then code by backend and UI implementers, then an independent verification and architecture review, with a limited number of fix rounds and a final report. Continues an interrupted run. Never commits or pushes. Replies in the user's language.
 argument-hint: "<feature-dir> [mode:single|multi] [max-fix:N]"
 disable-model-invocation: true
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" *)

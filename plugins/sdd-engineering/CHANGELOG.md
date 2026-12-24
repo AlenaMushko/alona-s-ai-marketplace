@@ -2,6 +2,10 @@
 
 This plugin follows [Semantic Versioning](https://semver.org). These are major changes: renaming an agent or a skill, removing an input or option, and changing the plan format in a way that breaks approved plans.
 
+## 1.0.1 - 2026-12-24
+
+- The description of the `run-plan` skill says that it replies in the user's language.
+
 ## 1.0.0
 
 First release, adapted from [`dev-digest`](https://github.com/AlenaMushko/dev-digest) at commit `c53fa16`:
