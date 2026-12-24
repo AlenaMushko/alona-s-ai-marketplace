@@ -20,6 +20,8 @@ claude plugin marketplace add AlenaMushko/alona-s-ai-marketplace
 claude plugin install <plugin>@alona-s-ai-marketplace
 ```
 
+Run these in your shell. In the VS Code or Cursor panel they do not run: type `/plugins`, add `AlenaMushko/alona-s-ai-marketplace` under **Marketplaces**, then install the plugin under **Plugins**.
+
 Plugins run with your user permissions. Read a plugin's README, hooks and MCP configuration before installing it.
 
 ## Updates

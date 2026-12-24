@@ -23,10 +23,10 @@ describe('search-cards NFR: search p95 ≤ 50 ms on 1,000 components with 2,000 
         documents[`skill/${slug}`] = `# ${slug}\n${pick(p * 10 + c, 300).slice(0, 2000)}`;
         return { id: `skill:${name}/${slug}`, type: 'skill', plugin: name, name: slug, slug, description: pick(p + c, 8), doc: { id: `skill/${slug}`, title: slug, path: `skills/${slug}/SKILL.md`, sourceUrl: 'https://github.com/o/r', truncated: false } };
       });
-      plugins.push({ id: `plugin:${name}`, name, description: pick(p, 12), version: '1.0.0', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', author: { name: `Author ${p % 7}` }, keywords: [WORDS[p % WORDS.length]!], tags: [], dependencies: [], install: { command: `/plugin install ${name}@m` }, source: { path: `plugins/${name}`, url: 'https://github.com/o/r' }, components, docs: [{ id: 'readme', title: 'README', path: 'README.md', sourceUrl: 'https://github.com/o/r', truncated: false }], docsFile: `data/docs/${name}.00000000.json`, declared: { hooks: [], mcpServers: [], notes: [] }, hasReadme: true, warnings: [] });
+      plugins.push({ id: `plugin:${name}`, name, description: pick(p, 12), version: '1.0.0', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', author: { name: `Author ${p % 7}` }, keywords: [WORDS[p % WORDS.length]!], tags: [], dependencies: [], install: { command: `claude plugin install ${name}@m` }, source: { path: `plugins/${name}`, url: 'https://github.com/o/r' }, components, docs: [{ id: 'readme', title: 'README', path: 'README.md', sourceUrl: 'https://github.com/o/r', truncated: false }], docsFile: `data/docs/${name}.00000000.json`, declared: { hooks: [], mcpServers: [], notes: [] }, hasReadme: true, warnings: [] });
       docs[name] = { schemaVersion: 1, plugin: name, documents };
     }
-    const catalog: Catalog = { schemaVersion: 1, build: { commit: 'a'.repeat(40), committedAt: '2026-02-01T00:00:00Z', repository: 'o/r', ref: 'main' }, marketplace: { name: 'm', owner: { name: 'O' }, setupCommand: '/plugin marketplace add o/r' }, renames: {}, plugins };
+    const catalog: Catalog = { schemaVersion: 1, build: { commit: 'a'.repeat(40), committedAt: '2026-02-01T00:00:00Z', repository: 'o/r', ref: 'main' }, marketplace: { name: 'm', owner: { name: 'O' }, setupCommand: 'claude plugin marketplace add o/r' }, renames: {}, plugins };
     const json = buildSearchIndex(catalog, docs);
     const entries = entriesOf(catalog);
     expect(entries).toHaveLength(1100);
