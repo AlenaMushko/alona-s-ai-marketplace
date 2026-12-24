@@ -97,7 +97,7 @@ Shell (all views): skip link; **top bar** (demo only, see below); **header** (lo
 
 ### Header
 - Logo: 36 px rounded tile in `--accent` holding the `logo` icon, then the brand text in Georgia (16 px, 19 px from 640 px). The link goes to `#/` and clears the query when already on home.
-- "Setup guide": a native `<details>`; its `summary` is an outline button with `terminal` icon, label and `chevron`. The panel shows "Add the marketplace", one sentence, and the marketplace step for "VS Code / Cursor" or "Terminal" (two toggle buttons) with compact copy controls. It closes on route change and on Escape (focus returns to the summary). On widths under 640 px the panel is positioned against the header; from 640 px against the button. Width `min(21rem, 100vw − 2.5rem)`.
+- "Setup guide": a native `<details>`; its `summary` is an outline button with `terminal` icon, label and `chevron`. The panel shows "Add the marketplace", one sentence, and the marketplace step for "Terminal" or "Chat panel" (two toggle buttons) with compact copy controls. It closes on route change and on Escape (focus returns to the summary). On widths under 640 px the panel is positioned against the header; from 640 px against the button. Width `min(21rem, 100vw − 2.5rem)`.
 
 ### Home (`#/`)
 1. **Hero panel** (radius 22): two columns from 640 px (text 1fr, artwork .7fr), one column below. Eyebrow with dot ("The Claude Code marketplace"), the title "Find your next building block.", a lead sentence, and a decorative SVG artwork (hidden below 640 px, max 340 px wide, theme tokens `--art-*` and `--accent`).
@@ -119,7 +119,7 @@ Counts are faceted (each group ignores its own selection). Selected rows use `--
 - **Title block:** 56 px tile (64 px from 640 px) with the plugin icon, type badge and `v<version>`, h1, description (max 58 ch).
 - **Two columns from 1024 px:** main (1fr) and a sidebar `minmax(19rem, 24rem)`; the sidebar is placed in the first row. Below 1024 px everything stacks in DOM order, so the sidebar (Installation) comes **after** the main sections.
   - Main: **README** panel; **Components** panel (groups by type with an h3 each; each component is a `<details>` row with type icon, name and rotating chevron; opened content has an h4, description and instructions text, and a "Link to component" link); **Declared by this plugin** panel (notice paragraph, a definition list per component: "Tools declared by the skill" with a mono list, or the type and instructions; and "Prerequisites").
-  - Sidebar: **Installation** panel ("VS Code / Cursor" and "Terminal" toggle buttons, then an ordered list of steps with compact copy controls; see `search-cards/AC-15`) and **Plugin info** panel (Author, License, Version).
+  - Sidebar: **Installation** panel ("Terminal" and "Chat panel" toggle buttons, then an ordered list of steps with compact copy controls; see `search-cards/AC-15`) and **Plugin info** panel (Author, License, Version).
 - Opening a component link opens that row's `<details>` and moves focus to its h4.
 
 ### Not found

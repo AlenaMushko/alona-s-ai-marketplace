@@ -200,6 +200,8 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
 .surface-tabs button { min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 600; }
 .surface-tabs button:hover { background: var(--hover); }
 .surface-tabs button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-ink); }
+.shortcut { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.setup-panel { max-height: calc(100vh - 6rem); overflow-y: auto; }
 .info { display: grid; gap: 10px; font-size: 14px; margin: 0; }
 .info > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 12px; align-items: baseline; }
 .info dt { font-size: 14px; font-weight: 400; }
