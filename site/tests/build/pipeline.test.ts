@@ -25,7 +25,7 @@ describe('data-pipeline/AC-3 empty marketplace', () => {
     r.json('.claude-plugin/marketplace.json', mkt([])).commit(D);
     const { catalog } = buildCatalog(r.root, OPTS);
     expect(catalog.plugins).toEqual([]);
-    expect(catalog.marketplace.setupCommand).toBe('/plugin marketplace add o/r');
+    expect(catalog.marketplace.setupCommand).toBe('claude plugin marketplace add o/r');
   });
   it('builds when plugins/ is missing', () => {
     const r = fresh();
@@ -101,8 +101,8 @@ describe('data-pipeline/AC-1, AC-2, AC-4, AC-5, AC-9', () => {
   it('builds install and source data from the repository, never literals', () => {
     const r = withPlugins('p');
     const a = buildCatalog(r.root, { repository: 'one/two', ref: 'main' }).catalog;
-    expect(a.plugins[0]!.install.command).toBe('/plugin install p@mkt');
-    expect(a.marketplace.setupCommand).toBe('/plugin marketplace add one/two');
+    expect(a.plugins[0]!.install.command).toBe('claude plugin install p@mkt');
+    expect(a.marketplace.setupCommand).toBe('claude plugin marketplace add one/two');
     expect(a.plugins[0]!.source.url).toMatch(/^https:\/\/github\.com\/one\/two\/tree\/[0-9a-f]{40}\/plugins\/p$/);
   });
 });

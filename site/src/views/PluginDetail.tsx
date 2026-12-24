@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
-import { CopyCommand } from '../components/CopyCommand.tsx';
+import { InstallGuide } from '../components/InstallGuide.tsx';
 import { Declared } from '../components/Declared.tsx';
 import { DocBody } from '../components/DocBody.tsx';
 import { StateMessage } from '../components/StateMessage.tsx';
@@ -125,10 +125,11 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
         <aside className="detail-side">
           <section className="panel pad" aria-labelledby="install-h">
             <h2 id="install-h">{t.detail.installation}</h2>
-            <ol className="steps">
-              <li><p>{t.detail.stepMarketplace}</p><CopyCommand command={catalog.marketplace.setupCommand} label={t.copy.setupLabel} /></li>
-              <li><p>{t.detail.stepPlugin}</p><CopyCommand command={plugin.install.command} label={t.copy.installLabel(plugin.name)} /></li>
-            </ol>
+            <InstallGuide
+              repository={catalog.build.repository}
+              setupCommand={catalog.marketplace.setupCommand}
+              plugin={{ name: plugin.name, command: plugin.install.command }}
+            />
           </section>
           <section className="panel pad" aria-labelledby="info-h">
             <h2 id="info-h">{t.detail.info}</h2>

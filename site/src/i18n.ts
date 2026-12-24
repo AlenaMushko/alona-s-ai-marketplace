@@ -26,7 +26,7 @@ export const t = {
     toDark: 'Switch to dark theme',
     setupGuide: 'Setup guide',
     setupTitle: 'Add the marketplace',
-    setupText: 'Run this once in Claude Code, then install any plugin from the catalogue.',
+    setupText: 'Do this once, then install any plugin from the catalogue.',
   },
 
   footer: { repository: 'GitHub repository', documentation: 'Documentation', license: 'License' },
@@ -34,11 +34,28 @@ export const t = {
   copy: {
     copy: 'Copy',
     copied: COPIED,
-    install: 'Copy install',
+    install: 'Copy for terminal',
     manual: 'Press Ctrl/Cmd+C to copy.',
     manualBefore: 'Press Ctrl/Cmd+C to copy:',
     setupLabel: 'Copy marketplace setup command',
     installLabel: (target: string) => `Copy install command for ${target}`,
+    cardLabel: (target: string) => `Copy for terminal: install command for ${target}`,
+    pluginsLabel: 'Copy the plugins command',
+    sourceLabel: 'Copy marketplace source',
+  },
+
+  install: {
+    surfaces: 'Where you use Claude Code',
+    editor: 'VS Code / Cursor',
+    terminal: 'Terminal',
+    pluginsCommand: '/plugins',
+    openPlugins: '1. Type this in the Claude Code chat and press Enter',
+    addSource: '2. Open Marketplaces, paste this and select Add',
+    selectPlugin: (name: string) => `3. Open Plugins, find ${name} and select Install`,
+    terminalHint: 'Run these in your shell. Inside a Claude Code terminal session, type /plugin instead of claude plugin.',
+    stepMarketplace: '1. Add the marketplace',
+    stepPlugin: '2. Install the plugin',
+    after: 'Then start a new Claude Code session.',
   },
 
   type: {
@@ -163,8 +180,6 @@ export const t = {
     mcpNote: (transport: string) => `Transport ${transport}; see “${DECLARED}”.`,
     componentLink: 'Link to component',
     installation: 'Installation',
-    stepMarketplace: '1. Add the marketplace',
-    stepPlugin: '2. Install the plugin',
     info: 'Plugin info',
     author: 'Author',
     license: 'License',

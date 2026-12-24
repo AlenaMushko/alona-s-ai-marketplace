@@ -11,6 +11,8 @@ claude plugin marketplace add AlenaMushko/alona-s-ai-marketplace
 claude plugin install engineering-paved-path@alona-s-ai-marketplace
 ```
 
+Run these in your shell. In the VS Code or Cursor panel they do not run: type `/plugins`, add `AlenaMushko/alona-s-ai-marketplace` under **Marketplaces**, then install `engineering-paved-path` under **Plugins**.
+
 Then run `/reload-plugins` or start a new session.
 
 ## Capabilities

@@ -47,7 +47,7 @@ export function App() {
   return (
     <>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.querySelector<HTMLElement>('h1')?.focus(); }}>{t.page.skipToContent}</a>
-      <Header setupCommand={loaded?.catalog.marketplace.setupCommand} route={route} />
+      <Header setup={loaded && { repository: loaded.catalog.build.repository, command: loaded.catalog.marketplace.setupCommand }} route={route} />
       <main id="main" ref={main} className="container main">
         {route.name === 'home' ? <Home state={state} q={route.q} retry={retry} /> : null}
         {route.name === 'plugin' ? (loaded ? <PluginDetail route={route} loaded={loaded} /> : <Home state={state} q="" retry={retry} />) : null}

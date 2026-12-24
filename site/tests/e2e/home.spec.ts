@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 const cards = (page: Page) => page.locator('article.card');
 const names = (page: Page) => cards(page).locator('h3').allInnerTexts();
 const ready = async (page: Page) => { await expect(cards(page).first()).toBeVisible(); };
-const FAKE_CATALOG = { schemaVersion: 1, build: { commit: 'a'.repeat(40), committedAt: '2026-01-01T00:00:00Z', repository: 'o/r', ref: 'main' }, marketplace: { name: 'mkt', owner: { name: 'O' }, setupCommand: '/plugin marketplace add o/r' }, renames: {}, plugins: [] };
+const FAKE_CATALOG = { schemaVersion: 1, build: { commit: 'a'.repeat(40), committedAt: '2026-01-01T00:00:00Z', repository: 'o/r', ref: 'main' }, marketplace: { name: 'mkt', owner: { name: 'O' }, setupCommand: 'claude plugin marketplace add o/r' }, renames: {}, plugins: [] };
 
 test.describe('search-cards: home', () => {
   test('lists plugins newest first, 20 at a time, then Show more (AC-2, AC-9, AC-20, EC-7)', async ({ page }) => {
@@ -213,8 +213,8 @@ test.describe('search-cards: copy and setup guide (AC-15, AC-16, AC-17, AC-23)',
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('./');
     await ready(page);
-    await page.getByRole('button', { name: 'Copy install command for code-review' }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/plugin install code-review@mkt');
+    await page.getByRole('button', { name: 'Copy for terminal: install command for code-review' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin install code-review@mkt');
     await expect(cards(page).first().locator('.copy-status')).toHaveText('Copied');
   });
 
@@ -223,18 +223,18 @@ test.describe('search-cards: copy and setup guide (AC-15, AC-16, AC-17, AC-23)',
     await page.goto('./');
     await ready(page);
     await page.getByLabel('Search the marketplace').fill('critiques');
-    await page.getByRole('button', { name: 'Copy install command for code-review (reviewer)' }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/plugin install code-review@mkt');
-    await expect(cards(page).first()).not.toContainText('/plugin install reviewer');
+    await page.getByRole('button', { name: 'Copy for terminal: install command for code-review (reviewer)' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin install code-review@mkt');
+    await expect(cards(page).first()).not.toContainText('claude plugin install reviewer');
   });
 
   test('without a clipboard the command is selected with a hint (AC-17)', async ({ page }) => {
     await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); });
     await page.goto('./');
     await ready(page);
-    await page.getByRole('button', { name: 'Copy install command for code-review' }).click();
+    await page.getByRole('button', { name: 'Copy for terminal: install command for code-review' }).click();
     await expect(page.getByText('Press Ctrl/Cmd+C to copy')).toBeVisible();
-    expect(await page.evaluate(() => String(getSelection()))).toBe('/plugin install code-review@mkt');
+    expect(await page.evaluate(() => String(getSelection()))).toBe('claude plugin install code-review@mkt');
   });
 
   test('Setup guide shows the setup command, closes on Escape with focus on its button, and on route change', async ({ page, context }) => {
@@ -243,9 +243,14 @@ test.describe('search-cards: copy and setup guide (AC-15, AC-16, AC-17, AC-23)',
     await ready(page);
     const summary = page.locator('.setup summary');
     await summary.click();
-    await expect(page.locator('.setup-panel code')).toHaveText('/plugin marketplace add o/r');
+    // VS Code / Cursor is shown first: the panel command, then the bare source for the Marketplaces field.
+    await expect(page.locator('.setup-panel code')).toHaveText(['/plugins', 'o/r']);
+    await page.getByRole('button', { name: 'Copy marketplace source' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('o/r');
+    await page.locator('.setup-panel').getByRole('button', { name: 'Terminal' }).click();
+    await expect(page.locator('.setup-panel code')).toHaveText('claude plugin marketplace add o/r');
     await page.getByRole('button', { name: 'Copy marketplace setup command' }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/plugin marketplace add o/r');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin marketplace add o/r');
     await page.keyboard.press('Escape');
     await expect(page.locator('.setup')).not.toHaveAttribute('open', '');
     await expect(summary).toBeFocused();

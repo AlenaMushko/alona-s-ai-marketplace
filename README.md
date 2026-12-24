@@ -35,7 +35,9 @@ claude plugin marketplace add AlenaMushko/alona-s-ai-marketplace
 claude plugin install engineering-paved-path@alona-s-ai-marketplace
 ```
 
-Then describe a task as usual, for example "Design tables for subscriptions and invoices". Claude loads the matching skill by itself.
+Run these in your shell. In the VS Code or Cursor panel they do not run: type `/plugins`, add `AlenaMushko/alona-s-ai-marketplace` under **Marketplaces**, then install the plugin under **Plugins**.
+
+Plugins run with your user permissions. Read a plugin's README, hooks and MCP configuration before installing it.
 
 ## Plugins
 

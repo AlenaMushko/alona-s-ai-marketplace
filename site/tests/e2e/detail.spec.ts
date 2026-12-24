@@ -16,9 +16,16 @@ test.describe('plugin-detail: view, deep links, focus and title (AC-1, AC-13, AC
     await expect(page.getByText('Automated pull request feedback.')).toBeVisible();
     const components = page.locator('section[aria-labelledby="components-h"]');
     for (const g of ['Skills', 'Agents', 'MCP servers']) await expect(components.getByRole('heading', { level: 3, name: g, exact: true })).toBeVisible();
+    const install = page.locator('section[aria-labelledby="install-h"]');
+    await expect(install.getByRole('button', { name: 'VS Code / Cursor' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(install.locator('code')).toHaveText(['/plugins', 'o/r']);
+    await expect(install).toContainText('find code-review and select Install');
+    await install.getByRole('button', { name: 'Terminal' }).click();
+    await expect(install.getByRole('button', { name: 'Terminal' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(install.locator('code').first()).toHaveText('claude plugin marketplace add o/r');
     await expect(page.getByText('1. Add the marketplace')).toBeVisible();
     await page.getByRole('button', { name: 'Copy install command for code-review' }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/plugin install code-review@mkt');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin install code-review@mkt');
     await expect(page.getByRole('link', { name: 'plugins/code-review' })).toHaveAttribute('href', /^https:\/\/github\.com\/o\/r\/tree\/[0-9a-f]{40}\/plugins\/code-review$/);
     await expect(page.locator('body')).not.toContainText(/undefined|null/);
     await page.reload();

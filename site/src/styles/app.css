@@ -195,6 +195,11 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
 .group h3 { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
 .steps { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
 .steps p { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.install-guide { display: grid; gap: 12px; }
+.surface-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--small-radius); background: var(--soft); }
+.surface-tabs button { min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 600; }
+.surface-tabs button:hover { background: var(--hover); }
+.surface-tabs button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-ink); }
 .info { display: grid; gap: 10px; font-size: 14px; margin: 0; }
 .info > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 12px; align-items: baseline; }
 .info dt { font-size: 14px; font-weight: 400; }

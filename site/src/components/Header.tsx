@@ -3,7 +3,7 @@ import { BRAND } from '../config.ts';
 import { t } from '../i18n.ts';
 import { Icon } from '../icons.tsx';
 import { applyConcept, readStored, resolve, systemConcept, writeStored, type Concept } from '../theme.ts';
-import { CopyCommand } from './CopyCommand.tsx';
+import { InstallGuide } from './InstallGuide.tsx';
 import { homeHref, type Route } from '../router.ts';
 
 /** One icon button toggles Light and Dark. The system preference decides until the visitor chooses; choosing the theme
@@ -29,13 +29,15 @@ function ThemeControl() {
   );
 }
 
-function SetupGuide({ command, route }: { command?: string; route: Route }) {
+type Setup = { repository: string; command: string };
+
+function SetupGuide({ setup, route }: { setup?: Setup; route: Route }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => { if (ref.current) ref.current.open = false; }, [route]);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); }
   };
-  if (!command) return null;
+  if (!setup) return null;
   return (
     <details className="setup" ref={ref} onKeyDown={onKey}>
       <summary className="outline-button">
@@ -46,13 +48,13 @@ function SetupGuide({ command, route }: { command?: string; route: Route }) {
       <div className="setup-panel panel">
         <h2>{t.header.setupTitle}</h2>
         <p>{t.header.setupText}</p>
-        <CopyCommand command={command} label={t.copy.setupLabel} compact />
+        <InstallGuide repository={setup.repository} setupCommand={setup.command} />
       </div>
     </details>
   );
 }
 
-export function Header({ setupCommand, route }: { setupCommand?: string; route: Route }) {
+export function Header({ setup, route }: { setup?: Setup; route: Route }) {
   return (
     <header className="site-header">
       <div className="container header-row">
@@ -62,7 +64,7 @@ export function Header({ setupCommand, route }: { setupCommand?: string; route: 
         </a>
         <div className="header-actions">
           <ThemeControl />
-          <SetupGuide command={setupCommand} route={route} />
+          <SetupGuide setup={setup} route={route} />
         </div>
       </div>
     </header>

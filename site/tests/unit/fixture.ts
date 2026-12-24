@@ -19,7 +19,7 @@ export function makePlugin(s: PluginSpec): { plugin: Plugin; docs: PluginDocs } 
   const plugin: Plugin = {
     id: `plugin:${s.name}`, name: s.name, description: s.description, version: '1.0.0', createdAt: s.created, updatedAt: s.updated,
     ...(s.author ? { author: { name: s.author } } : {}), keywords: s.keywords ?? [], tags: s.tags ?? [], dependencies: [],
-    install: { command: `/plugin install ${s.name}@mkt` }, source: { path: `plugins/${s.name}`, url: 'https://github.com/o/r/tree/x' },
+    install: { command: `claude plugin install ${s.name}@mkt` }, source: { path: `plugins/${s.name}`, url: 'https://github.com/o/r/tree/x' },
     components, docs, docsFile: `data/docs/${s.name}.00000000.json`, declared: { hooks: [], mcpServers: [], notes: [] }, hasReadme: !!s.readme, warnings: [],
   };
   return { plugin, docs: { schemaVersion: 1, plugin: s.name, documents } };
@@ -29,7 +29,7 @@ export function makeCatalog(specs: PluginSpec[]) {
   const made = specs.map(makePlugin);
   const catalog: Catalog = {
     schemaVersion: 1, build: { commit: 'a'.repeat(40), committedAt: '2026-03-01T00:00:00Z', repository: 'o/r', ref: 'main' },
-    marketplace: { name: 'mkt', owner: { name: 'O' }, setupCommand: '/plugin marketplace add o/r' }, renames: {}, plugins: made.map((m) => m.plugin),
+    marketplace: { name: 'mkt', owner: { name: 'O' }, setupCommand: 'claude plugin marketplace add o/r' }, renames: {}, plugins: made.map((m) => m.plugin),
   };
   const docs = Object.fromEntries(made.map((m) => [m.plugin.name, m.docs]));
   return { catalog, docs, entries: entriesOf(catalog), index: () => loadIndex(buildSearchIndex(catalog, docs)), json: () => buildSearchIndex(catalog, docs) };

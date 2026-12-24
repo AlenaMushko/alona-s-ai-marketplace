@@ -3,7 +3,7 @@ Spec ID: marketplace-website
 Parent: none
 Created: 2026-12-23
 Status: approved (2026-12-23)
-Revision: 2, 2026-12-23: `search-cards/AC-26` added at the maintainer's request, no other change. Revision 1, 2026-12-23 (change record: [`spec-revision-1.md`](spec-revision-1.md); approved design: [`design.md`](design.md))
+Revision: 3, 2026-12-24: install instructions per place of use (`search-cards/AC-15`, `AC-23`), at the maintainer's request. Revision 2, 2026-12-23: `search-cards/AC-26` added at the maintainer's request, no other change. Revision 1, 2026-12-23 (change record: [`spec-revision-1.md`](spec-revision-1.md); approved design: [`design.md`](design.md))
 Supersedes: none (revises the draft V1 in place)
 
 One file holds the umbrella and four sub-feature specs. Each sub-feature has its own header, and its IDs (`US-n`, `AC-n`, `EC-n`) are unique inside it. Elsewhere cite `<slug>/AC-n`, for example `search-cards/AC-7`. Nothing here is implemented. If a sub-feature is later split into its own directory, it moves as written.
@@ -49,7 +49,7 @@ type Catalog = {
   schemaVersion: 1;
   build: { commit: string; committedAt: string /* commit time, ISO 8601 UTC */; repository: string /* GITHUB_REPOSITORY */; ref: string };
   marketplace: { name: string; description?: string; owner: { name: string; url?: string };
-                 setupCommand: string /* "/plugin marketplace add o/r" */;
+                 setupCommand: string /* "claude plugin marketplace add o/r" */;
                  license?: string /* SPDX id detected from the root LICENSE (data-pipeline/AC-15) */ };
   renames: Record<string, string | null>;   // copied as is from marketplace.json
   plugins: Plugin[];                         // sorted by name
@@ -63,7 +63,7 @@ type Plugin = {
   license?: string; homepage?: string; repository?: string;  // https only
   keywords: string[]; category?: string; tags: string[];
   dependencies: { name: string; version?: string }[];
-  install: { command: string /* "/plugin install <name>@<marketplace>" */ };
+  install: { command: string /* "claude plugin install <name>@<marketplace>" */ };
   source: { path: string; url: string };     // "plugins/<name>", GitHub tree URL at build.commit
   components: Component[];     // by type order, then name
   docs: DocRef[]; docsFile: string;          // "data/docs/<name>.<hash>.json"
@@ -108,7 +108,7 @@ Generated files in `site/dist/data/`: `catalog.<hash>.json` and `search-index.<h
 
 ## Extension points (not implemented; V1 must not add their dependencies, files or credentials)
 
-- **V1.1:** a shell-form (`claude plugin …`) toggle next to the in-session command (deferred from V1 by the maintainer; it adds `setupCommandCli` and `install.commandCli` to the catalogue); a command palette over the same index; What's New (needs parsed changelog releases); statistics, including installation counts and ratings (`stats.json` at build; needs a reliable data source, none exists); onboarding page; collections (a hand-edited `site/collections.json` that lists plugin names and is validated against the catalogue).
+- **V1.1:** a command palette over the same index; What's New (needs parsed changelog releases); statistics, including installation counts and ratings (`stats.json` at build; needs a reliable data source, none exists); onboarding page; collections (a hand-edited `site/collections.json` that lists plugin names and is validated against the catalogue).
 - **V2 semantic search:** document embeddings can be precomputed; **query embeddings cannot** and need either an in-browser model (tens of MB) or a hosted API (a backend or credentials, which is excluded). Hybrid ranking would extend the V1 golden set. Additive files rely on `schemaVersion`, and V1 clients ignore unknown files and fields.
 - **Other:** prerendered per-plugin pages (needs path routing and a real sitemap), external-source plugins, more component types (`declared.notes` already records them).
 
@@ -150,7 +150,7 @@ Generated files in `site/dist/data/`: `catalog.<hash>.json` and `search-index.<h
 
 - **Q-1** Commands use the canonical GitHub `owner/repository` identifier from validated build configuration (`GITHUB_REPOSITORY`, pattern-checked in `data-pipeline/EC-1`, stored as `build.repository`). No component hardcodes it (`search-cards/AC-15`).
 - **Q-2** Playwright and axe are approved as development-only dependencies (`ci-deploy/AC-15`).
-- **Q-3** The shell-form toggle is deferred to V1.1. V1 shows one command format (`search-cards/AC-15`).
+- **Q-3** The shell-form toggle is deferred to V1.1. Superseded by revision 3: see `search-cards/AC-15`.
 - **Q-4** (2026-12-23, revision 1) Atlas, Graphite and System themes with only the theme preference in `localStorage` (`search-cards/AC-24`); filters, five sort orders, Setup guide and footer in V1; plain CSS; default sort Newest when browsing and Relevance when searching; the default list shows plugins only; full Git history and a failing build on shallow checkouts; installation counts and ratings deferred.
 
 ## Open questions
@@ -312,7 +312,7 @@ Search ids:
 - **AC-12** (US-1) WHEN the build script writes the search index, it shall use the shared MiniSearch options module, configure no `storeFields`, index one document per plugin and per component from the fields in the Index table, cap each `body` at 20,000 characters of plain text (link text, alt text, headings, lists, tables and code kept; raw HTML, link targets, image URLs and frontmatter dropped), and write `JSON.stringify` of the instance. The app shall load it with `loadJSON` and the same options. [Verified: MiniSearch is silent on serialising stored fields, so display data comes from `catalog.json`.]
 - **AC-13** (US-4) Every result card shall show the type as text, the name, the parent plugin name (components only), a description limited to 3 lines, the parent plugin version, the author name, up to five keywords and "Updated <date>" (the plugin's `updatedAt`, UTC, `MMM d, yyyy`), and shall highlight matched terms in name and description with `<mark>` created as React text nodes.
 - **AC-14** (US-5) WHEN a card is a component, the app shall show the parent plugin's install command and text that the component installs with that plugin, and shall show no command that names a skill, agent, hook or MCP server as an install target.
-- **AC-15** (US-4) The app shall display exactly one command format, the in-session `/plugin install <plugin>@<marketplace>` and `/plugin marketplace add <owner>/<repo>` [Verified: install docs], with the plugin, marketplace and `<owner>/<repo>` values taken from the catalogue (`build.repository`) and never from literals in components. The `--marketplace` option and the `claude plugin …` shell form are not used in V1.
+- **AC-15** (US-4) The app shall show install instructions for two places of use, chosen by two toggle buttons with "VS Code / Cursor" selected first: the editor panel (`/plugins`, then the `<owner>/<repo>` source for the Marketplaces field, then the Install button) and the terminal (`claude plugin marketplace add <owner>/<repo>` and `claude plugin install <plugin>@<marketplace>`), with the plugin, marketplace and `<owner>/<repo>` values taken from the catalogue (`build.repository`) and never from literals in components. A card shall copy the terminal install command and say so on its button. The `--marketplace` option is not used.
 - **AC-16** (US-4) WHEN "Copy" is activated, the app shall write exactly the displayed command, without a trailing newline, to the clipboard and show "Copied" for 2 seconds through a polite live region.
 - **AC-17** (US-4) IF `navigator.clipboard` is missing or rejects, THEN the app shall select the command text and show a message to press Ctrl/Cmd+C.
 - **AC-18** (US-1) The app shall mirror the query as `#/?q=<url-encoded text>` without adding a history entry per keystroke, and opening that URL shall run the query.
@@ -320,7 +320,7 @@ Search ids:
 - **AC-20** (US-7) The search UI shall offer one sort control with Relevance, Newest, Recently updated, Name A–Z and Name Z–A. Relevance is disabled while no query is active. Newest orders by `createdAt` descending, Recently updated by `updatedAt` descending, and the name orders by name (case-insensitive); ties break by type (AC-11 order), name, then ID, and a component uses its plugin's dates. The default is Newest without a query and Relevance with one; the choice is kept in memory, per mode.
 - **AC-21** (US-7) The search UI shall apply filters after the search: Type (multiple choice: Plugins, Skills, Agents, Commands, Hooks, MCP, and All, which selects every type), Keywords and Authors (multiple choice; a result matches a group when it has any selected value, and every group must match). Keyword values are the plugin's `keywords` and `tags`, the author value is `author.name`, and components inherit both. Type has no explicit selection at first. Without a query and without an explicit Type, the list shows plugins (the Type control reads Plugins); with a query and without an explicit Type, the search covers every type (the control reads All). An explicit Type selection of one or more types, including All, constrains browsing and search alike (an explicit selection is exact: unchecking every type lists nothing and shows the empty-marketplace panel of EC-2), and the other filter groups always apply. Each option shows a count computed with the other groups applied, and the Type counts count every document. "Clear all" and the "Clear filters" action remove every Keyword and Author, check every type (All) so that every entry is listed, never select Plugins alone, and keep the query; Clear all is disabled when that cleared state is current. The first view after load stays plugin-first (no explicit Type). Any filter change resets the list to 20 cards. Filters are kept in memory, not in the URL.
 - **AC-22** (US-6) WHILE the viewport is narrower than 1024 px, the filters shall sit behind a toggle button with `aria-expanded`, `aria-controls` and the count of active filters, opening the in-flow panel of the approved design (no modal); from 1024 px they are always visible beside the results.
-- **AC-23** (US-4) The header shall hold a "Setup guide" disclosure showing the setup command (AC-15 format) with a copy control; it shall close on Escape (focus returns to its button) and on route change.
+- **AC-23** (US-4) The header shall hold a "Setup guide" disclosure showing the marketplace step of AC-15 for both places of use, with copy controls; it shall close on Escape (focus returns to its button) and on route change.
 - **AC-24** (US-7) The app shall offer Light (Atlas), Dark (Graphite) and System themes. WHEN nothing is stored, the theme follows `prefers-color-scheme` (System) and updates when it changes. The control is one icon button that switches between Light and Dark, with no separate System control. WHEN the chosen theme differs from the system preference, the app shall store only `atlas` or `graphite` under one fixed `localStorage` key; WHEN it equals the system preference, the app removes the key, which is System. The stored value is validated against those two values on read, every storage access is in `try/catch` (memory fallback), and the theme is applied before first paint by a same-origin script file in `<head>` (compatible with `script-src 'self'`).
 - **AC-25** (US-7) The footer shall show the brand, a link to the GitHub repository, a link to the repository `README.md` labelled Documentation, and a link to the root `LICENSE` labelled with `marketplace.license` (the label "License" when the field is absent). All URLs are built from `build.repository` and `build.commit` and carry `rel="noopener noreferrer"`.
 - **AC-26** (US-7) Every static UI string, including accessibility labels, page metadata and error messages, shall be defined in one typed file, `site/src/i18n.ts`; catalogue content shall stay in the generated data, and no i18n dependency shall be added.
