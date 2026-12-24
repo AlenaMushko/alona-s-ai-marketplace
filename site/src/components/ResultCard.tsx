@@ -43,7 +43,7 @@ export function ResultCard({ entry, plugin, query }: { entry: Entry; plugin: Plu
         <span>{t.card.updated(formatDate(plugin.updatedAt))}</span>
       </p>
       <div className="card-actions">
-        <button type="button" className="outline-button" onClick={copy} aria-label={t.copy.cardLabel(target_)}>
+        <button type="button" className="outline-button" onClick={copy} aria-label={t.copy.installLabel(target_)}>
           <Icon name={state === 'copied' ? 'check' : 'copy'} size={16} />
           {state === 'copied' ? t.copy.copied : t.copy.install}
         </button>

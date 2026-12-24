@@ -49,7 +49,7 @@ type Catalog = {
   schemaVersion: 1;
   build: { commit: string; committedAt: string /* commit time, ISO 8601 UTC */; repository: string /* GITHUB_REPOSITORY */; ref: string };
   marketplace: { name: string; description?: string; owner: { name: string; url?: string };
-                 setupCommand: string /* "claude plugin marketplace add o/r" */;
+                 setupCommand: string /* "/plugin marketplace add o/r" */;
                  license?: string /* SPDX id detected from the root LICENSE (data-pipeline/AC-15) */ };
   renames: Record<string, string | null>;   // copied as is from marketplace.json
   plugins: Plugin[];                         // sorted by name
@@ -63,7 +63,7 @@ type Plugin = {
   license?: string; homepage?: string; repository?: string;  // https only
   keywords: string[]; category?: string; tags: string[];
   dependencies: { name: string; version?: string }[];
-  install: { command: string /* "claude plugin install <name>@<marketplace>" */ };
+  install: { command: string /* "/plugin install <name>@<marketplace>" */ };
   source: { path: string; url: string };     // "plugins/<name>", GitHub tree URL at build.commit
   components: Component[];     // by type order, then name
   docs: DocRef[]; docsFile: string;          // "data/docs/<name>.<hash>.json"
@@ -312,7 +312,7 @@ Search ids:
 - **AC-12** (US-1) WHEN the build script writes the search index, it shall use the shared MiniSearch options module, configure no `storeFields`, index one document per plugin and per component from the fields in the Index table, cap each `body` at 20,000 characters of plain text (link text, alt text, headings, lists, tables and code kept; raw HTML, link targets, image URLs and frontmatter dropped), and write `JSON.stringify` of the instance. The app shall load it with `loadJSON` and the same options. [Verified: MiniSearch is silent on serialising stored fields, so display data comes from `catalog.json`.]
 - **AC-13** (US-4) Every result card shall show the type as text, the name, the parent plugin name (components only), a description limited to 3 lines, the parent plugin version, the author name, up to five keywords and "Updated <date>" (the plugin's `updatedAt`, UTC, `MMM d, yyyy`), and shall highlight matched terms in name and description with `<mark>` created as React text nodes.
 - **AC-14** (US-5) WHEN a card is a component, the app shall show the parent plugin's install command and text that the component installs with that plugin, and shall show no command that names a skill, agent, hook or MCP server as an install target.
-- **AC-15** (US-4) The app shall show install instructions for two places of use, chosen by two toggle buttons with "VS Code / Cursor" selected first: the editor panel (`/plugins`, then the `<owner>/<repo>` source for the Marketplaces field, then the Install button) and the terminal (`claude plugin marketplace add <owner>/<repo>` and `claude plugin install <plugin>@<marketplace>`), with the plugin, marketplace and `<owner>/<repo>` values taken from the catalogue (`build.repository`) and never from literals in components. A card shall copy the terminal install command and say so on its button. The `--marketplace` option is not used.
+- **AC-15** (US-4) The app shall show every install step for two places of use, chosen by two toggle buttons with "Terminal" selected first. Terminal: the `/plugin` menu (add the `<owner>/<repo>` marketplace, browse, choose the plugin and scope), `/reload-plugins`, a check under Installed, and the shortcut commands `/plugin marketplace add <owner>/<repo>` and `/plugin install <plugin>@<marketplace>`. Chat panel: `/plugins`, the `<owner>/<repo>` source, the Install button and a new session. The plugin, marketplace and `<owner>/<repo>` values are taken from the catalogue (`build.repository`) and never from literals in components. A card shall copy the in-session install command. The `--marketplace` option is not used.
 - **AC-16** (US-4) WHEN "Copy" is activated, the app shall write exactly the displayed command, without a trailing newline, to the clipboard and show "Copied" for 2 seconds through a polite live region.
 - **AC-17** (US-4) IF `navigator.clipboard` is missing or rejects, THEN the app shall select the command text and show a message to press Ctrl/Cmd+C.
 - **AC-18** (US-1) The app shall mirror the query as `#/?q=<url-encoded text>` without adding a history entry per keystroke, and opening that URL shall run the query.
