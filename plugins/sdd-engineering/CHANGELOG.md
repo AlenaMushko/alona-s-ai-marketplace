@@ -2,6 +2,10 @@
 
 This plugin follows [Semantic Versioning](https://semver.org). These are major changes: renaming an agent or a skill, removing an input or option, and changing the plan format in a way that breaks approved plans.
 
+## 1.1.1 - 2026-12-26
+
+- Roll back to 1.0.0. Rollback rehearsal: return to the verified stable version.
+
 ## 1.1.0 - 2026-12-26
 
 - `run-plan` names the active plugin version in its first reply, records it in `state.json` and writes it into the verification report. A run continued with another version says so in the notes.
