@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { check, commit, git, repository, write } from './helpers.mjs';
+import { check, commit, git, repository, tempDir, write } from './helpers.mjs';
 import { changelog, release, rollback, version } from './release-helpers.mjs';
 
 const SKILL = 'plugins/demo/skills/hi/SKILL.md';
@@ -55,7 +55,7 @@ describe('rollback', () => {
   for (const [title, args, message, arrange] of [
     ['a version without a tag', ['demo', '--to', '0.9.0'], /no tag demo--v0\.9\.0/],
     ['a version that is not older', ['demo', '--to', '1.0.1'], /older than/, (root) => git(root, 'tag', 'demo--v1.0.1')],
-    ['a missing --to', ['demo'], /usage/i],
+    ['a missing --to without a stable version', ['demo'], /is not in channels\/stable\.json.*--to/],
     ['an invalid version', ['demo', '--to', 'main'], /usage/i],
     ['an unknown plugin', ['nope', '--to', '1.0.0'], /no plugin "nope"/],
     ['uncommitted changes in the plugin', ['demo', '--to', '1.0.0'], /uncommitted/, (root) => write(root, SKILL, 'draft')],
@@ -71,4 +71,65 @@ describe('rollback', () => {
       assert.equal(version(root, 'demo'), '1.0.1');
     });
   }
+});
+
+describe('rollback and the stable channel', () => {
+  const STABLE = 'channels/stable.json';
+  const refOf = (root) => JSON.parse(readFileSync(join(root, STABLE), 'utf8')).plugins[0].source.ref;
+  function withChannel(ref = 'demo--v1.0.0') {
+    const { root } = broken();
+    write(root, STABLE, { name: 'fixture-stable', plugins: [{ name: 'demo', source: { source: 'git-subdir', path: 'plugins/demo', ref } }] });
+    commit(root, 'channel');
+    return root;
+  }
+
+  test('without --to it returns to the stable version, and the new release becomes the stable one', () => {
+    const root = withChannel();
+    const result = rollback(root, ['demo']);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(version(root, 'demo'), '1.0.2');
+    assert.equal(readFileSync(join(root, SKILL), 'utf8'), GOOD);
+    assert.equal(refOf(root), 'demo--v1.0.2');
+    assert.match(git(root, 'diff', '--staged', '--name-only'), /channels\/stable\.json/);
+  });
+
+  test('a rollback to a version that is not the stable one leaves the channel alone', () => {
+    const root = withChannel('demo--v0.9.0');
+    assert.equal(rollback(root, ['demo', '--to', '1.0.0']).status, 0);
+    assert.equal(refOf(root), 'demo--v0.9.0');
+  });
+
+  function withOrigin() {
+    const root = withChannel();
+    const origin = tempDir();
+    git(origin, 'init', '-q', '--bare');
+    git(root, 'branch', '-M', 'main');
+    git(root, 'remote', 'add', 'origin', origin);
+    git(root, 'push', '-q', 'origin', 'main', '--tags');
+    return { root, origin };
+  }
+
+  test('--push commits everything to a new branch and pushes only that', () => {
+    const { root, origin } = withOrigin();
+    const main = git(root, 'rev-parse', 'main');
+    const result = rollback(root, ['demo', '--push', '--note', 'It broke.']);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(git(root, 'branch', '--show-current').trim(), 'rollback/demo-1.0.2');
+    assert.equal(git(root, 'status', '--porcelain'), '');
+    assert.equal(git(origin, 'rev-parse', 'rollback/demo-1.0.2'), git(root, 'rev-parse', 'HEAD'));
+    assert.equal(git(origin, 'rev-parse', 'main'), main);
+    assert.match(result.output, /release\.mjs tag demo --push/);
+  });
+
+  test('--push refuses outside an up-to-date, clean main, and changes nothing', () => {
+    const { root } = withOrigin();
+    git(root, 'switch', '-q', '-c', 'other');
+    assert.match(rollback(root, ['demo', '--push']).output, /main/);
+    git(root, 'switch', '-q', 'main');
+    write(root, 'notes.txt', 'x');
+    assert.match(rollback(root, ['demo', '--push']).output, /not clean/);
+    commit(root, 'local only');
+    assert.match(rollback(root, ['demo', '--push']).output, /origin\/main/);
+    assert.equal(version(root, 'demo'), '1.0.1');
+  });
 });

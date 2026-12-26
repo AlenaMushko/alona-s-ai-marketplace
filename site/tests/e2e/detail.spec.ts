@@ -45,9 +45,16 @@ test.describe('plugin-detail: view, deep links, focus and title (AC-1, AC-13, AC
     await stable.getByRole('button', { name: 'Copy command: Install the stable version' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin install code-review@mkt-stable');
     expect((await new AxeBuilder({ page }).include('section[aria-labelledby="stable-h"]').analyze()).violations).toEqual([]);
-    await page.goto('./#/plugin/tool-00');
-    await expect(page.locator('.detail-title')).toContainText('v1.0.0');
-    await expect(page.locator('section[aria-labelledby="stable-h"]')).toHaveCount(0);
+  });
+
+  test('a plugin whose latest release is the stable one says only Stable; one outside the channel shows the plain version', async ({ page }) => {
+    for (const [name, label] of [['tool-00', 'Stable 1.0.0'], ['tool-01', 'v1.0.0']] as const) {
+      await page.goto(`./#/plugin/${name}`);
+      await expect(h1(page)).toHaveText(name);
+      await expect(page.locator('.detail-title .version')).toHaveText(label);
+      await expect(page.locator('section[aria-labelledby="stable-h"]')).toHaveCount(0);
+      await expect(page.locator('dl.info dt', { hasText: 'Stable' })).toHaveCount(0);
+    }
   });
 
   test('a component link opens its document and moves focus to its heading; frontmatter is a labelled list', async ({ page }) => {

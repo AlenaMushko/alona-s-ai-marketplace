@@ -4,7 +4,7 @@ import type { Plugin } from '../../build/types.ts';
 
 /** How to return from the latest release to the one in the stable channel. Nothing when both are the same. */
 export function StableChannel({ plugin }: { plugin: Plugin }) {
-  if (!plugin.stable || !plugin.version) return null;
+  if (!plugin.stable?.commands.length || !plugin.version) return null;
   return (
     <section className="panel pad install-guide" aria-labelledby="stable-h">
       <h2 id="stable-h">{t.stable.title}</h2>

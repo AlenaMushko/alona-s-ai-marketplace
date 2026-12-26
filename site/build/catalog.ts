@@ -196,10 +196,10 @@ export function buildCatalog(root: string, opts: BuildOptions): BuildResult {
       tags: strings(e.tags, 100, warn),
       dependencies,
       install: { command: `/plugin install ${name}@${marketplaceName}` },
-      ...(stable && stableVersion && stableVersion !== version ? {
+      ...(stable && stableVersion ? {
         stable: {
           version: stableVersion,
-          commands: [
+          commands: stableVersion === version ? [] : [
             `claude plugin uninstall ${name}@${marketplaceName}`,
             'claude plugin prune',
             `claude plugin marketplace add https://raw.githubusercontent.com/${opts.repository}/main/${STABLE}`,

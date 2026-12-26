@@ -104,7 +104,7 @@ The [website](https://alenamushko.github.io/alona-s-ai-marketplace/) lists every
 - **Copy install** copies the command for the plugin. A skill or agent is installed with its plugin, not on its own.
 - **View details** opens the documentation and what the plugin declares it can run.
 - **Setup guide** shows the command that adds the marketplace.
-- **Latest · Stable** appears when the [stable channel](#stable-channel) has an older version. The plugin's page lists the commands that return to it.
+- **Stable** next to a version means that the newest release is also the stable one. **Latest · Stable** appears when a newer release is out: the plugin's page then lists the commands that return to the [stable](#stable-channel) one.
 
 ![A plugin page: documentation and installation commands](docs/images/website-plugin.png)
 
@@ -132,7 +132,7 @@ There are two channels. Each is a marketplace of its own, so choose one per plug
 | Channel | Marketplace | Content |
 | :- | :- | :- |
 | Latest | `alona-s-ai-marketplace` | The newest release |
-| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, pinned to its tag in [`channels/stable.json`](channels/stable.json). Now `sdd-engineering` 1.0.0 |
+| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, pinned to its tag in [`channels/stable.json`](channels/stable.json). |
 
 If a new release causes trouble, return to the stable one:
 

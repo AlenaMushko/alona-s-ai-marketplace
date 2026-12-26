@@ -76,7 +76,7 @@ A release may become stable when:
 2. Its evals pass.
 3. A complete workflow with it succeeded in a real project.
 
-To promote it, change the plugin's `ref` in `channels/stable.json` to `<name>--v<version>` in a pull request, and the version named in the README. `tests/channels.test.mjs` checks that the tag exists. The merge publishes the change. Run the smoke eval on the files of the tag first:
+To promote it, change the plugin's `ref` in `channels/stable.json` to `<name>--v<version>` in a pull request. `tests/channels.test.mjs` checks that the tag exists. The merge publishes the change. Run the smoke eval on the files of the tag first:
 
 ```bash
 git worktree add ../stable-check <name>--v<version>
@@ -90,12 +90,21 @@ Dependency ranges such as `^1.0.0` are resolved from the release tags, so a depe
 
 ## Rolling back
 
+On an up-to-date `main`:
+
 ```bash
-node scripts/rollback.mjs <name> --to <good-version> --note "Why"
+node scripts/rollback.mjs <name> --push --note "Why"                     # to the stable version
+node scripts/rollback.mjs <name> --to <good-version> --push --note "Why" # to another version
 ```
 
-It restores the plugin's files from the tag `<name>--v<good-version>`, keeps the changelog, and sets a new, higher patch version. It only changes and stages files: review `git diff --staged`, then commit, merge and tag as for any release.
+It restores the plugin's files from the release tag, keeps the changelog, sets the next patch version, commits to a new branch and pushes it. Without `--push` it only changes and stages the files. Then:
 
+1. Open the pull request with the link it prints, and merge after CI passes.
+2. Straight after the merge: `git switch main && git pull && node scripts/release.mjs tag <name> --push`.
+
+- The new release has the files of the good version under a new number: 1.1.0 rolled back to 1.0.0 becomes 1.1.1.
+- If the good version is the stable one, the stable channel moves to the new number in the same pull request. The website then shows only "Stable 1.1.1", until a newer release is out. Between the merge and the tag, the stable version cannot be installed.
+- Keep tests of a plugin's own behaviour in `plugins/<name>/tests/`: they are rolled back with it. Those in the root `tests/` are not.
 - Never move or delete a tag, and never lower a version.
 - Check that the older code can read data the newer version wrote.
 - It does not restore anything outside `plugins/<name>/`, such as the marketplace entry. It does not undo a rename or removal.

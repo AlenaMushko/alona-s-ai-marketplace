@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
-  addChangelogEntry, bump, compare, git, hasChangelogEntry, openPlugin, refuse, run, setVersion, taggedVersions,
+  addChangelogEntry, bump, compare, git, hasChangelogEntry, openPlugin, refuse, requireCurrentMain, run, setVersion, taggedVersions,
 } from './plugin-release.mjs';
 
 const USAGE = 'usage: release.mjs prepare <plugin> <patch|minor|major> --note "<text>"\n'
@@ -36,12 +36,7 @@ function step(command, args, cwd, failure) {
 }
 
 function tag(root, name, { push, dryRun }) {
-  if (git(root, 'branch', '--show-current') !== 'main') refuse('releases are tagged from branch main');
-  if (git(root, 'status', '--porcelain') !== '') refuse('the working tree is not clean');
-  git(root, 'fetch', '--quiet', '--tags', 'origin', 'main');
-  if (git(root, 'rev-parse', 'HEAD') !== git(root, 'rev-parse', 'FETCH_HEAD')) {
-    refuse('HEAD differs from origin/main: merge the pull request, then pull');
-  }
+  requireCurrentMain(root);
 
   const plugin = openPlugin(root, name);
   const { version } = plugin.manifest;
