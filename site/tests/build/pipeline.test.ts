@@ -126,11 +126,11 @@ describe('stable channel (channels/stable.json)', () => {
       ],
     });
   });
-  it('says nothing when the versions are equal, the plugin is not in the channel, or there is no channel', () => {
+  it('publishes an equal stable version without commands, and nothing without a channel or an entry in it', () => {
     const r = withPlugins('p', 'q');
     expect(buildCatalog(r.root, OPTS).catalog.plugins.map((p) => p.stable)).toEqual([undefined, undefined]);
     stable(r, [pinned('p', '1.0.0')]);
-    expect(buildCatalog(r.root, OPTS).catalog.plugins.map((p) => p.stable)).toEqual([undefined, undefined]);
+    expect(buildCatalog(r.root, OPTS).catalog.plugins.map((p) => p.stable)).toEqual([{ version: '1.0.0', commands: [] }, undefined]);
   });
   it('fails on a ref that is not a release tag of the plugin, and on an invalid name', () => {
     const r = withPlugins('p');

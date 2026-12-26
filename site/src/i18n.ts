@@ -133,7 +133,7 @@ export const t = {
   },
 
   card: {
-    version: (version: string, stable?: string) => (stable ? `Latest ${version} · Stable ${stable}` : `v${version}`),
+    version: (version: string, stable?: string) => (!stable ? `v${version}` : stable === version ? `Stable ${stable}` : `Latest ${version} · Stable ${stable}`),
     installsWith: 'Installs with',
     keywords: 'Keywords',
     updated: (date: string) => `Updated ${date}`,

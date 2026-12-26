@@ -139,7 +139,7 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
               {plugin.author ? <div><dt>{t.detail.author}</dt><dd>{authorUrl ? <a href={authorUrl} rel="noopener noreferrer">{plugin.author.name}</a> : plugin.author.name}</dd></div> : null}
               {plugin.license ? <div><dt>{t.detail.license}</dt><dd>{plugin.license}</dd></div> : null}
               {plugin.version ? <div><dt>{t.detail.version}</dt><dd>{plugin.version}</dd></div> : null}
-              {plugin.stable ? <div><dt>{t.detail.stableVersion}</dt><dd>{plugin.stable.version}</dd></div> : null}
+              {plugin.stable?.commands.length ? <div><dt>{t.detail.stableVersion}</dt><dd>{plugin.stable.version}</dd></div> : null}
               <div><dt>{t.detail.updated}</dt><dd>{formatDate(plugin.updatedAt)}</dd></div>
               <div><dt>{t.detail.source}</dt><dd><a href={plugin.source.url} rel="noopener noreferrer">{plugin.source.path}</a></dd></div>
               {homepage ? <div><dt>{t.detail.homepage}</dt><dd><a href={homepage} rel="noopener noreferrer">{homepage}</a></dd></div> : null}

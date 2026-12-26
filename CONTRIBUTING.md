@@ -96,6 +96,8 @@ node scripts/rollback.mjs <name> --to <good-version> --note "Why"
 
 It restores the plugin's files from the tag `<name>--v<good-version>`, keeps the changelog, and sets a new, higher patch version. It only changes and stages files: review `git diff --staged`, then commit, merge and tag as for any release.
 
+- The new release has the files of the good version under a new number: 1.1.0 rolled back to 1.0.0 becomes 1.1.1. When it is tagged, [promote it](#channels) in `channels/stable.json`. The website then shows only "Stable 1.1.1", until a newer release is out.
+- Tests in the root `tests/` are not restored. In the same pull request, remove those for behaviour that the good version does not have.
 - Never move or delete a tag, and never lower a version.
 - Check that the older code can read data the newer version wrote.
 - It does not restore anything outside `plugins/<name>/`, such as the marketplace entry. It does not undo a rename or removal.
