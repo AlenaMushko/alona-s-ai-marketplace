@@ -58,7 +58,7 @@
         "source": "git-subdir",
         "url": "https://github.com/AlenaMushko/alona-s-ai-marketplace.git",
         "path": "plugins/sdd-engineering",
-        "ref": "sdd-engineering--v1.0.0"
+        "ref": "sdd-engineering--v1.1.1"
       },
       "description": "Spec Driven Development: write a spec, plan it, implement it test-first with backend and UI agents, and verify the result",
       "category": "development",

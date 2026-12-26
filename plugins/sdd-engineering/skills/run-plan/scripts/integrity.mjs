@@ -41,14 +41,7 @@ function status(text) {
   return line ? line[1].trim() : null;
 }
 
-/** Printed by the first command of every run, so that the session, the transcript and the report name the active version. */
-function showPlugin() {
-  const { name, version } = JSON.parse(readFileSync(new URL('../../../.claude-plugin/plugin.json', import.meta.url), 'utf8'));
-  console.log(`plugin: ${name} ${version}`);
-}
-
 function approved(files) {
-  showPlugin();
   const problems = files.flatMap((file) => {
     if (!existsSync(file)) return [`${file}: not found`];
     const value = status(readFileSync(file, 'utf8'));

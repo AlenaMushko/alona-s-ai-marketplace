@@ -1,5 +1,0 @@
-schema_version: "1.1"
-name: run-plan-names-version
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
-context:
-  scaffold_script: setup.sh
