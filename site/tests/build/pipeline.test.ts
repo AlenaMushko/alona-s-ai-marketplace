@@ -107,6 +107,40 @@ describe('data-pipeline/AC-1, AC-2, AC-4, AC-5, AC-9', () => {
   });
 });
 
+describe('stable channel (channels/stable.json)', () => {
+  const stable = (r: Repo, plugins: unknown[], extra = {}) => r.json('channels/stable.json', { name: 'mkt-stable', owner: { name: 'O' }, plugins, ...extra }).commit(D);
+  const pinned = (name: string, version: string) => ({ name, source: { source: 'git-subdir', url: 'https://github.com/o/r.git', path: `plugins/${name}`, ref: `${name}--v${version}` } });
+
+  it('publishes the stable version from the pinned tag and the commands that return to it', () => {
+    const r = fresh();
+    addPlugin(r, 'p', '1.1.0').json('.claude-plugin/marketplace.json', mkt([entry('p')]));
+    stable(r, [pinned('p', '1.0.0')]);
+    expect(buildCatalog(r.root, OPTS).catalog.plugins[0]!.stable).toEqual({
+      version: '1.0.0',
+      commands: [
+        'claude plugin uninstall p@mkt',
+        'claude plugin prune',
+        'claude plugin marketplace add https://raw.githubusercontent.com/o/r/main/channels/stable.json',
+        'claude plugin install p@mkt-stable',
+        'claude plugin list',
+      ],
+    });
+  });
+  it('says nothing when the versions are equal, the plugin is not in the channel, or there is no channel', () => {
+    const r = withPlugins('p', 'q');
+    expect(buildCatalog(r.root, OPTS).catalog.plugins.map((p) => p.stable)).toEqual([undefined, undefined]);
+    stable(r, [pinned('p', '1.0.0')]);
+    expect(buildCatalog(r.root, OPTS).catalog.plugins.map((p) => p.stable)).toEqual([undefined, undefined]);
+  });
+  it('fails on a ref that is not a release tag of the plugin, and on an invalid name', () => {
+    const r = withPlugins('p');
+    stable(r, [{ ...pinned('p', '1.0.0'), source: { ref: 'main' } }]);
+    fails(r, /channels\/stable\.json.*release tag/);
+    stable(r, [pinned('p', '1.0.0')], { name: 'bad name; rm' });
+    fails(r, /channels\/stable\.json.*name/);
+  });
+});
+
 describe('data-pipeline fail-closed rules (AC-8)', () => {
   it('EC-1 invalid names and repository', () => {
     const r = fresh();

@@ -63,6 +63,22 @@ function validateRenames(raw: unknown, live: Set<string>): Record<string, string
   return Object.fromEntries(Object.entries(renames).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
+/** The stable channel: a second catalogue whose plugins are pinned to release tags. Optional; a malformed one fails the build. */
+const STABLE = 'channels/stable.json';
+function readStable(root: string): { name: string; versions: Map<string, string> } | undefined {
+  const raw = readJson(root, STABLE);
+  if (raw === null) return undefined;
+  if (!isObject(raw) || !isName(raw.name)) throw new BuildError(STABLE, 'invalid marketplace name');
+  const versions = new Map<string, string>();
+  for (const e of Array.isArray(raw.plugins) ? raw.plugins : []) {
+    const ref = isObject(e) && isObject(e.source) ? String(e.source.ref) : '';
+    const version = /--v(\d+\.\d+\.\d+)$/.exec(ref)?.[1];
+    if (!isObject(e) || !isName(e.name) || !version || ref !== `${e.name}--v${version}`) throw new BuildError(STABLE, `ref "${ref}" is not a release tag of its plugin`);
+    versions.set(e.name, version);
+  }
+  return { name: raw.name, versions };
+}
+
 /** README, CHANGELOG and docs/** of one plugin (allowlist, EC-10, EC-15). */
 function collectDocs(root: string, plugin: string, repository: string, commit: string, warn: (m: string) => void) {
   const base = `plugins/${plugin}`;
@@ -124,6 +140,7 @@ export function buildCatalog(root: string, opts: BuildOptions): BuildResult {
   const marketplaceName = mp.name;
   const owner = person(mp.owner, (m) => warnings.push(`marketplace owner: ${m}`), 'owner') ?? { name: 'Unknown' };
 
+  const stable = readStable(root);
   const history = marketplaceHistory(root);
   const plugins: Plugin[] = [];
   const docsOut: Record<string, PluginDocs> = {};
@@ -161,6 +178,7 @@ export function buildCatalog(root: string, opts: BuildOptions): BuildResult {
     const { components, declared } = found;
     Object.assign(docs.documents, found.documents);
     const dates = pluginDates(root, name, typeof version === 'string' ? version : undefined, renameChain(name, renames), history, committedAt, warn);
+    const stableVersion = stable?.versions.get(name);
     const docsJson: PluginDocs = { schemaVersion: 1, plugin: name, documents: docs.documents };
     docsOut[name] = docsJson;
     const plugin: Plugin = {
@@ -178,6 +196,18 @@ export function buildCatalog(root: string, opts: BuildOptions): BuildResult {
       tags: strings(e.tags, 100, warn),
       dependencies,
       install: { command: `/plugin install ${name}@${marketplaceName}` },
+      ...(stable && stableVersion && stableVersion !== version ? {
+        stable: {
+          version: stableVersion,
+          commands: [
+            `claude plugin uninstall ${name}@${marketplaceName}`,
+            'claude plugin prune',
+            `claude plugin marketplace add https://raw.githubusercontent.com/${opts.repository}/main/${STABLE}`,
+            `claude plugin install ${name}@${stable.name}`,
+            'claude plugin list',
+          ],
+        },
+      } : {}),
       source: { path: base, url: `https://github.com/${opts.repository}/tree/${commit}/${base}` },
       components,
       docs: docs.refs,

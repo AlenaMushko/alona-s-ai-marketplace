@@ -66,6 +66,20 @@ export const t = {
     newSession: 'Start a new chat session',
   },
 
+  stable: {
+    title: 'Return to the stable version',
+    lead: (latest: string, stable: string) => `The latest release is ${latest}. If it causes trouble, return to ${stable}, the last release that was verified in a real project.`,
+    where: 'Run these one by one in your shell, not in a Claude Code session. Then start a new session.',
+    steps: [
+      'Remove the latest version',
+      'Remove dependencies that are no longer needed',
+      'Add the stable channel',
+      'Install the stable version',
+      'Check the active version',
+    ],
+    copyLabel: (step: string) => `Copy command: ${step}`,
+  },
+
   type: {
     one: { plugin: 'Plugin', skill: 'Skill', agent: 'Agent', command: 'Command', hook: 'Hook', mcp: 'MCP' },
     filter: { plugin: 'Plugins', skill: 'Skills', agent: 'Agents', command: 'Commands', hook: 'Hooks', mcp: 'MCP', all: 'All' },
@@ -119,7 +133,7 @@ export const t = {
   },
 
   card: {
-    version: (version: string) => `v${version}`,
+    version: (version: string, stable?: string) => (stable ? `Latest ${version} · Stable ${stable}` : `v${version}`),
     installsWith: 'Installs with',
     keywords: 'Keywords',
     updated: (date: string) => `Updated ${date}`,
@@ -192,6 +206,7 @@ export const t = {
     author: 'Author',
     license: 'License',
     version: 'Version',
+    stableVersion: 'Stable',
     updated: 'Updated',
     source: 'Source',
     homepage: 'Homepage',

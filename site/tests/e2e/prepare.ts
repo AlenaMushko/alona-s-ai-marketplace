@@ -26,6 +26,8 @@ r.write('plugins/code-review/README.md', '# Code review\n\nAutomated pull reques
   .write('plugins/code-review/agents/reviewer.md', '---\nname: reviewer\ndescription: Critiques patches\nmodel: sonnet\ntools: Read, Grep\n---\nYou review patches.\n')
   .json('plugins/code-review/.mcp.json', { mcpServers: { lint: { command: 'node', args: ['lint.js'], env: { TOKEN: 'x' } } } });
 names.push('code-review');
+// The stable channel is one release behind for this plugin.
+r.json('channels/stable.json', { name: 'mkt-stable', owner: { name: 'Owner' }, plugins: [{ name: 'code-review', source: { source: 'git-subdir', url: 'https://github.com/o/r.git', path: 'plugins/code-review', ref: 'code-review--v1.1.0' } }] });
 r.json('.claude-plugin/marketplace.json', mkt(names.map((n) => entry(n)))).commit('2026-02-10T09:00:00Z');
 
 const env = { ...process.env, SITE_ROOT: r.root, SITE_DATA_DIR: `${e2e}/public/data`, SITE_START_FILE: `${e2e}/start.json`, GITHUB_REPOSITORY: 'o/r', SITE_E2E: '1' };

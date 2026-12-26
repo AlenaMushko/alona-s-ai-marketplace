@@ -16,6 +16,8 @@ export type Plugin = {
   keywords: string[]; category?: string; tags: string[];
   dependencies: { name: string; version?: string }[];
   install: { command: string };
+  /** Only when the stable channel pins another version than `version`. Shell commands, in order. */
+  stable?: { version: string; commands: string[] };
   source: { path: string; url: string };
   components: Component[];
   docs: DocRef[]; docsFile: string;

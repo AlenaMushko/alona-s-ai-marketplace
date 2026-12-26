@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
 import { InstallGuide } from '../components/InstallGuide.tsx';
+import { StableChannel } from '../components/StableChannel.tsx';
 import { Declared } from '../components/Declared.tsx';
 import { DocBody } from '../components/DocBody.tsx';
 import { StateMessage } from '../components/StateMessage.tsx';
@@ -93,7 +94,7 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
       <header className="detail-title">
         <span className="tile big type-plugin"><Icon name="box" size={28} /></span>
         <div>
-          <p className="card-meta"><span className="badge type-plugin">{t.type.one.plugin}</span>{plugin.version ? <span className="version">{t.card.version(plugin.version)}</span> : null}</p>
+          <p className="card-meta"><span className="badge type-plugin">{t.type.one.plugin}</span>{plugin.version ? <span className="version">{t.card.version(plugin.version, plugin.stable?.version)}</span> : null}</p>
           <h1 tabIndex={-1}>{plugin.displayName ?? plugin.name}</h1>
           {plugin.description ? <p className="lead">{plugin.description}</p> : null}
         </div>
@@ -131,12 +132,14 @@ function PluginView({ plugin, loaded, route, renamedFrom }: { plugin: Plugin; lo
               plugin={{ name: plugin.name, command: plugin.install.command }}
             />
           </section>
+          <StableChannel plugin={plugin} />
           <section className="panel pad" aria-labelledby="info-h">
             <h2 id="info-h">{t.detail.info}</h2>
             <dl className="info">
               {plugin.author ? <div><dt>{t.detail.author}</dt><dd>{authorUrl ? <a href={authorUrl} rel="noopener noreferrer">{plugin.author.name}</a> : plugin.author.name}</dd></div> : null}
               {plugin.license ? <div><dt>{t.detail.license}</dt><dd>{plugin.license}</dd></div> : null}
               {plugin.version ? <div><dt>{t.detail.version}</dt><dd>{plugin.version}</dd></div> : null}
+              {plugin.stable ? <div><dt>{t.detail.stableVersion}</dt><dd>{plugin.stable.version}</dd></div> : null}
               <div><dt>{t.detail.updated}</dt><dd>{formatDate(plugin.updatedAt)}</dd></div>
               <div><dt>{t.detail.source}</dt><dd><a href={plugin.source.url} rel="noopener noreferrer">{plugin.source.path}</a></dd></div>
               {homepage ? <div><dt>{t.detail.homepage}</dt><dd><a href={homepage} rel="noopener noreferrer">{homepage}</a></dd></div> : null}
