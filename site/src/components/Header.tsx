@@ -33,18 +33,31 @@ type Setup = { repository: string; command: string };
 
 function SetupGuide({ setup, route }: { setup?: Setup; route: Route }) {
   const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => { if (ref.current) ref.current.open = false; }, [route]);
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); }
+  const [open, setOpen] = useState(false);
+  const close = (restoreFocus: boolean) => {
+    if (!ref.current?.open) return;
+    ref.current.open = false;
+    if (restoreFocus) ref.current.querySelector('summary')?.focus();
   };
+  useEffect(() => { if (ref.current) ref.current.open = false; }, [route]);
+  // While the panel is open the page behind it does not scroll, and Escape closes it wherever the focus is.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(true); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', onKey); };
+  }, [open]);
   if (!setup) return null;
   return (
-    <details className="setup" ref={ref} onKeyDown={onKey}>
+    <details className="setup" ref={ref} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="outline-button">
         <Icon name="terminal" size={17} />
         <span>{t.header.setupGuide}</span>
         <Icon name="chevron" size={16} />
       </summary>
+      <div className="setup-backdrop" aria-hidden="true" onClick={() => close(false)} />
       <div className="setup-panel panel">
         <h2>{t.header.setupTitle}</h2>
         <p>{t.header.setupText}</p>

@@ -256,6 +256,11 @@ test.describe('search-cards: copy and setup guide (AC-15, AC-16, AC-17, AC-23)',
     await expect(page.locator('.setup')).not.toHaveAttribute('open', '');
     await expect(summary).toBeFocused();
     await summary.click();
+    await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+    await page.mouse.click(5, 400);
+    await expect(page.locator('.setup')).not.toHaveAttribute('open', '');
+    await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
+    await summary.click();
     await page.evaluate(() => { location.hash = '#/nowhere'; });
     await expect(page.locator('.setup')).not.toHaveAttribute('open', '');
   });
