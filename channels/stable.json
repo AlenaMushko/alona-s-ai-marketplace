@@ -1,0 +1,73 @@
+{
+  "name": "alona-s-ai-marketplace-stable",
+  "description": "Verified releases of reusable Claude Code plugins by Alona Myshko",
+  "owner": {
+    "name": "Alona Myshko"
+  },
+  "plugins": [
+    {
+      "name": "engineering-paved-path",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AlenaMushko/alona-s-ai-marketplace.git",
+        "path": "plugins/engineering-paved-path",
+        "ref": "engineering-paved-path--v1.0.0"
+      },
+      "description": "Twelve engineering skills for TypeScript projects: architecture, React, Fastify, PostgreSQL, Drizzle, Zod, testing, security and diagrams",
+      "category": "development",
+      "tags": [
+        "architecture",
+        "react",
+        "backend",
+        "testing"
+      ]
+    },
+    {
+      "name": "research-tools",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AlenaMushko/alona-s-ai-marketplace.git",
+        "path": "plugins/research-tools",
+        "ref": "research-tools--v1.0.0"
+      },
+      "description": "Read-only researcher for codebase and web questions, with evidence for every conclusion",
+      "category": "productivity",
+      "tags": [
+        "research",
+        "documentation"
+      ]
+    },
+    {
+      "name": "architecture-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AlenaMushko/alona-s-ai-marketplace.git",
+        "path": "plugins/architecture-review",
+        "ref": "architecture-review--v1.0.0"
+      },
+      "description": "Read-only architecture reviewer for diffs, paths and implementation plans",
+      "category": "development",
+      "tags": [
+        "architecture",
+        "code-review"
+      ]
+    },
+    {
+      "name": "sdd-engineering",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/AlenaMushko/alona-s-ai-marketplace.git",
+        "path": "plugins/sdd-engineering",
+        "ref": "sdd-engineering--v1.0.0"
+      },
+      "description": "Spec Driven Development: write a spec, plan it, implement it test-first with backend and UI agents, and verify the result",
+      "category": "development",
+      "tags": [
+        "sdd",
+        "planning",
+        "tdd",
+        "workflow"
+      ]
+    }
+  ]
+}

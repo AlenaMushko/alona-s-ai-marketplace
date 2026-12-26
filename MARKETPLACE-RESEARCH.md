@@ -245,7 +245,7 @@ A change is **release-affecting** if it touches any file in `plugins/<name>/` ex
 | Removed plugin | `renames["old"]: null` (or a replacement name) |
 | Renamed plugin | `renames["old"]: "new"`; new version higher than the old one |
 | Existing `renames` entries | Never removed or changed; an old name is never reused |
-| Prerelease (`1.1.0-rc.1`) | Rejected: every user of the latest channel would receive it. The stable channel is the branch `stable` ([CONTRIBUTING](CONTRIBUTING.md#channels)) |
+| Prerelease (`1.1.0-rc.1`) | Rejected: every user of the latest channel would receive it. The stable channel is `channels/stable.json` ([CONTRIBUTING](CONTRIBUTING.md#channels)) |
 | Revert or rollback | New higher patch version |
 
 **Base ref**

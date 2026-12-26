@@ -130,15 +130,15 @@ There are two channels. Each is a marketplace of its own, so choose one per plug
 
 | Channel | Marketplace | Content |
 | :- | :- | :- |
-| Latest | `alona-s-ai-marketplace` | The newest release, from the branch `main` |
-| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, from the branch `stable`. Now `sdd-engineering` 1.0.0 |
+| Latest | `alona-s-ai-marketplace` | The newest release |
+| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, pinned to its tag in [`channels/stable.json`](channels/stable.json). Now `sdd-engineering` 1.0.0 |
 
 If a new release causes trouble, return to the stable one:
 
 ```bash
 claude plugin uninstall sdd-engineering@alona-s-ai-marketplace
 claude plugin prune    # removes the dependencies that came with it
-claude plugin marketplace add AlenaMushko/alona-s-ai-marketplace#stable
+claude plugin marketplace add https://raw.githubusercontent.com/AlenaMushko/alona-s-ai-marketplace/main/channels/stable.json
 claude plugin install sdd-engineering@alona-s-ai-marketplace-stable
 claude plugin list     # shows the active version
 ```
@@ -149,6 +149,7 @@ Then start a new session. To go back to the latest release, uninstall the stable
 
 ```text
 .claude-plugin/marketplace.json   the catalogue Claude Code reads
+channels/stable.json              the catalogue of the stable channel
 plugins/<name>/
 ├── .claude-plugin/plugin.json    name, version, dependencies
 ├── agents/  skills/              components, only those the plugin has
