@@ -14,21 +14,28 @@ test('the channels have different names, so that both can be added', () => {
   assert.equal(stable.name, `${latest.name}-stable`);
 });
 
-test('every plugin of the stable channel is pinned to an existing release tag of its own', () => {
-  for (const { name, source } of stable.plugins) {
+/** The manifest of the pinned release. A rollback pins the release it creates, which gets its tag right after the merge. */
+function pinned({ name, source }) {
+  const path = `${source.path}/.claude-plugin/plugin.json`;
+  const tagged = spawnSync('git', ['show', `refs/tags/${source.ref}:${path}`], { cwd: REPO, encoding: 'utf8' });
+  if (tagged.status === 0) return JSON.parse(tagged.stdout);
+  const current = read(path);
+  assert.equal(source.ref, `${name}--v${current.version}`, `${source.ref} is neither a tag nor the release in this commit`);
+  return current;
+}
+
+test('every plugin of the stable channel is pinned to a release of its own', () => {
+  for (const plugin of stable.plugins) {
+    const { name, source } = plugin;
     assert.equal(source.source, 'git-subdir');
     assert.equal(source.path, `plugins/${name}`);
-    assert.match(source.ref, new RegExp(`^${name}--v\\d+\\.\\d+\\.\\d+$`));
-    const manifest = spawnSync('git', ['show', `refs/tags/${source.ref}:${source.path}/.claude-plugin/plugin.json`], { cwd: REPO, encoding: 'utf8' });
-    assert.equal(manifest.status, 0, manifest.stderr);
-    assert.equal(`${name}--v${JSON.parse(manifest.stdout).version}`, source.ref);
+    assert.equal(source.ref, `${name}--v${pinned(plugin).version}`);
   }
 });
 
 test('the stable channel contains the dependencies of its plugins', () => {
   const names = stable.plugins.map(({ name }) => name);
-  for (const { source } of stable.plugins) {
-    const { stdout } = spawnSync('git', ['show', `refs/tags/${source.ref}:${source.path}/.claude-plugin/plugin.json`], { cwd: REPO, encoding: 'utf8' });
-    for (const dependency of JSON.parse(stdout).dependencies ?? []) assert.ok(names.includes(dependency.name ?? dependency));
+  for (const plugin of stable.plugins) {
+    for (const dependency of pinned(plugin).dependencies ?? []) assert.ok(names.includes(dependency.name ?? dependency));
   }
 });

@@ -30,6 +30,16 @@ export function git(root, ...args) {
   return result.stdout.trim();
 }
 
+/** Refuses unless the tree is clean and is the pushed state of main. */
+export function requireCurrentMain(root) {
+  if (git(root, 'branch', '--show-current') !== 'main') refuse('releases start from branch main');
+  if (git(root, 'status', '--porcelain') !== '') refuse('the working tree is not clean');
+  git(root, 'fetch', '--quiet', '--tags', 'origin', 'main');
+  if (git(root, 'rev-parse', 'HEAD') !== git(root, 'rev-parse', 'FETCH_HEAD')) {
+    refuse('HEAD differs from origin/main: merge the pull request, then pull');
+  }
+}
+
 /** -1, 0 or 1. Both arguments must match SEMVER. */
 export function compare(left, right) {
   const [a, b] = [left, right].map((v) => SEMVER.exec(v).slice(1).map(BigInt));

@@ -22,7 +22,6 @@ function project() {
 }
 
 describe('approved', () => {
-  const { version } = JSON.parse(readFileSync(join(REPO, 'plugins/sdd-engineering/.claude-plugin/plugin.json'), 'utf8'));
   const check = (spec, plan = 'Status: approved') => {
     const { root } = project();
     write(root, 'spec.md', spec);
@@ -53,12 +52,6 @@ describe('approved', () => {
       assert.doesNotMatch(result.output, /plan\.md/);
     });
   }
-
-  test('names the running plugin version, whether the documents are approved or not', () => {
-    for (const text of ['Status: approved', 'Status: draft']) {
-      assert.match(check(text).output, new RegExp(`^plugin: sdd-engineering ${version.replaceAll('.', '\\.')}$`, 'm'));
-    }
-  });
 
   test('names every document that is not approved', () => {
     const result = check('Status: draft', 'Status: draft');

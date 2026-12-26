@@ -132,7 +132,7 @@ There are two channels. Each is a marketplace of its own, so choose one per plug
 | Channel | Marketplace | Content |
 | :- | :- | :- |
 | Latest | `alona-s-ai-marketplace` | The newest release |
-| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, pinned to its tag in [`channels/stable.json`](channels/stable.json). Now `sdd-engineering` 1.0.0 |
+| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, pinned to its tag in [`channels/stable.json`](channels/stable.json). |
 
 If a new release causes trouble, return to the stable one:
 
