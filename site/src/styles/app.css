@@ -35,10 +35,11 @@ h1, h2, h3, .brand-text { font-family: var(--display); }
 .icon-button:hover { background: var(--hover); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
 .setup { position: relative; }
-.setup summary { list-style: none; cursor: pointer; }
+.setup summary { list-style: none; cursor: pointer; position: relative; z-index: 7; }
+.setup-backdrop { position: fixed; inset: 0; z-index: 5; background: rgb(0 0 0 / 0.35); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .setup summary::-webkit-details-marker { display: none; }
 .setup[open] summary .icon:last-child { transform: rotate(180deg); }
-.setup-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; width: min(21rem, calc(100vw - 2.5rem)); padding: 16px; display: grid; gap: 8px; box-shadow: 0 10px 25px rgb(0 0 0 / 0.18); }
+.setup-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 6; width: min(21rem, calc(100vw - 2.5rem)); padding: 16px; display: grid; gap: 8px; box-shadow: 0 10px 25px rgb(0 0 0 / 0.18); }
 .setup-panel h2 { font-size: 20px; }
 .setup-panel p { font-size: 14px; color: var(--muted); }
 
