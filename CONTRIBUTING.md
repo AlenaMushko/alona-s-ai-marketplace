@@ -66,6 +66,28 @@ Change the version whenever a file in the plugin changes, except `README.md`, `C
 
 **Before a first release,** also verify from GitHub in a clean `CLAUDE_CONFIG_DIR`: discovery, install, manual update, auto-update, data kept across an update, and a rollback. A local-path install loads files in place and hides cache problems.
 
+## Channels
+
+`.claude-plugin/marketplace.json` is the latest channel. `channels/stable.json` is the stable channel: a second catalogue with its own name, whose plugins are pinned to release tags.
+
+A release may become stable when:
+
+1. It is tagged and CI passed on `main`.
+2. Its evals pass.
+3. A complete workflow with it succeeded in a real project.
+
+To promote it, change the plugin's `ref` in `channels/stable.json` to `<name>--v<version>` in a pull request, and the version named in the README. `tests/channels.test.mjs` checks that the tag exists. The merge publishes the change. Run the smoke eval on the files of the tag first:
+
+```bash
+git worktree add ../stable-check <name>--v<version>
+cd ../stable-check
+claude plugin eval plugins --case run-plan-unapproved --scaffold --allow-tools Bash Write --ablation none
+```
+
+Dependency ranges such as `^1.0.0` are resolved from the release tags, so a dependency can be newer than its `ref`. Release a risky change to a dependency as a new major version.
+
+**If a release is bad,** users can return to stable at once ([README](README.md#stable-channel)). Then fix the latest channel with a rollback release, as below.
+
 ## Rolling back
 
 ```bash

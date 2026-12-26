@@ -14,6 +14,7 @@ A public [Claude Code](https://code.claude.com/docs/en/overview) plugin marketpl
 - [Using the plugins](#using-the-plugins)
 - [Using the website](#using-the-website)
 - [Updating and removing](#updating-and-removing)
+- [Stable channel](#stable-channel)
 - [Repository structure](#repository-structure)
 - [Development](#development)
 - [Security](#security)
@@ -123,10 +124,32 @@ After an update, run `/reload-plugins` or start a new session.
 
 **How a change reaches you:** the maintainer raises the plugin's `version` and adds a `CHANGELOG.md` entry, CI checks the pull request, and the merge to `main` publishes it. You receive it when you update. The website is rebuilt by the same merge.
 
+## Stable channel
+
+There are two channels. Each is a marketplace of its own, so choose one per plugin.
+
+| Channel | Marketplace | Content |
+| :- | :- | :- |
+| Latest | `alona-s-ai-marketplace` | The newest release |
+| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, pinned to its tag in [`channels/stable.json`](channels/stable.json). Now `sdd-engineering` 1.0.0 |
+
+If a new release causes trouble, return to the stable one:
+
+```bash
+claude plugin uninstall sdd-engineering@alona-s-ai-marketplace
+claude plugin prune    # removes the dependencies that came with it
+claude plugin marketplace add https://raw.githubusercontent.com/AlenaMushko/alona-s-ai-marketplace/main/channels/stable.json
+claude plugin install sdd-engineering@alona-s-ai-marketplace-stable
+claude plugin list     # shows the active version
+```
+
+Then start a new session. To go back to the latest release, uninstall the stable copy and install `sdd-engineering@alona-s-ai-marketplace`. Each channel has its own plugin data, so finish a `run-plan` before you switch.
+
 ## Repository structure
 
 ```text
 .claude-plugin/marketplace.json   the catalogue Claude Code reads
+channels/stable.json              the catalogue of the stable channel
 plugins/<name>/
 ├── .claude-plugin/plugin.json    name, version, dependencies
 ├── agents/  skills/              components, only those the plugin has

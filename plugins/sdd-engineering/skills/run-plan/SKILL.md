@@ -32,8 +32,10 @@ node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" <command> ...
 
 ## 1. Preflight
 
-1. `approved <feature-dir>/spec.md <feature-dir>/plan.md`. If it fails, name the document that is not approved and tell the user to
-   review it and set `Status: approved`. **Never change a status yourself.** Do nothing else.
+1. `approved <feature-dir>/spec.md <feature-dir>/plan.md`. Its first line names the active plugin version, for example `plugin: sdd-engineering 1.1.0`.
+   Give the user this name and version in your first reply, also when the run stops here. Take it only from this output.
+   If the command fails, name the document that is not approved and tell the user to review it and set `Status: approved`.
+   **Never change a status yourself.** Do nothing else.
 2. If `RUN/state.json` exists and its `phase` is not `finished`, go to **Continue a run**.
 3. The project must be a Git repository. `git status --porcelain` may show changes only inside `<feature-dir>`. Otherwise stop, list the other
    changes and ask the user to commit or stash them: they could not be told apart from the run's changes.
@@ -45,7 +47,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/integrity.mjs" <command> ...
 
    ```json
    {
-     "runId": "", "lockId": "<same as runId>", "base": "<git rev-parse HEAD>", "mode": "single", "maxFix": 2,
+     "runId": "", "lockId": "<same as runId>", "plugin": "<name and version from step 1>", "base": "<git rev-parse HEAD>", "mode": "single", "maxFix": 2,
      "phase": "tests", "testsLocked": [], "lockedFiles": [], "tasksDone": [], "fixRound": 0, "findings": [], "notes": []
    }
    ```
@@ -57,7 +59,8 @@ Update `state.json` after every finished step, before you start the next one. `p
 ### Continue a run
 
 Use the `runId`, `base`, `mode` and `maxFix` from `state.json`; new arguments win for `mode` and `max-fix`. Run `verify --run "LOCK"`. If it passes, say which step
-comes next and continue there. Do not repeat a track in `testsLocked` or a task in `tasksDone`. A task that was started but not finished
+comes next and continue there. If `plugin` is missing or differs from the version that step 1 of the preflight printed, set it to that version and add
+"continued with <name and version>, before: <old value or unknown>" to `notes`. Do not repeat a track in `testsLocked` or a task in `tasksDone`. A task that was started but not finished
 starts again with a fresh agent, which is told to check the files it owns for a partial result. If the phase is `blocked`, first tell the
 user what blocked the run, and continue only if that has changed. Then set `phase` back to the step that was blocked.
 
@@ -170,6 +173,7 @@ Write `<feature-dir>/verification-report.md`:
 # Verification report: <feature>
 Result: PASSED | PASSED_WITH_OPEN_ITEMS | BLOCKED
 Run: <run-id>   Base: <commit>   Mode: <mode>   Fix rounds: <n> of <max>
+Plugin: <`plugin` from state.json>
 
 ## Acceptance criteria
 | ID | Verdict | Evidence | Open |
