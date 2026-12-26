@@ -29,7 +29,7 @@ export function ResultCard({ entry, plugin, query }: { entry: Entry; plugin: Plu
         <span className="tile"><Icon name={TYPE_ICON[entry.type]} size={22} /></span>
         <div className="card-meta">
           <span className={`badge type-${entry.type}`}>{t.type.one[entry.type]}</span>
-          {plugin.version ? <span className="version">{t.card.version(plugin.version)}</span> : null}
+          {plugin.version ? <span className="version">{t.card.version(plugin.version, plugin.stable?.version)}</span> : null}
         </div>
       </div>
       <h3>{highlight(entry.name, query)}</h3>

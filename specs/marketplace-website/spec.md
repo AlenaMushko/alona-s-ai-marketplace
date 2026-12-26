@@ -64,6 +64,7 @@ type Plugin = {
   keywords: string[]; category?: string; tags: string[];
   dependencies: { name: string; version?: string }[];
   install: { command: string /* "/plugin install <name>@<marketplace>" */ };
+  stable?: { version: string; commands: string[] }; // from channels/stable.json, only when its pinned version differs from `version`
   source: { path: string; url: string };     // "plugins/<name>", GitHub tree URL at build.commit
   components: Component[];     // by type order, then name
   docs: DocRef[]; docsFile: string;          // "data/docs/<name>.<hash>.json"

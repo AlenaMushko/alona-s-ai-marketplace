@@ -2,7 +2,7 @@
 
 A static site (React, TypeScript, Vite, plain CSS) that lists the plugins in this repository. Everything lives in `site/`; the marketplace manifests and `plugins/` are only read. Specification: `specs/marketplace-website/` (`spec.md`, `design.md`, `plan.md`).
 
-The catalogue is generated at build time from `.claude-plugin/marketplace.json`, each `plugin.json` and the allowlisted plugin files, so only real plugins appear. An empty marketplace shows an honest empty state. Dates come from Git history, so the checkout must be complete (`git fetch --unshallow` if needed).
+The catalogue is generated at build time from `.claude-plugin/marketplace.json`, each `plugin.json` and the allowlisted plugin files, so only real plugins appear. An empty marketplace shows an honest empty state. When `channels/stable.json` pins another version of a plugin, its card and page show “Latest x · Stable y” and the page lists the commands that return to the stable version. Dates come from Git history, so the checkout must be complete (`git fetch --unshallow` if needed).
 
 UI text, accessibility labels included, lives in one typed file, `src/i18n.ts`. Components hold no text of their own (`tests/build/i18n.test.ts` checks this). Catalogue content comes from the plugins and is never put there.
 

@@ -104,6 +104,7 @@ The [website](https://alenamushko.github.io/alona-s-ai-marketplace/) lists every
 - **Copy install** copies the command for the plugin. A skill or agent is installed with its plugin, not on its own.
 - **View details** opens the documentation and what the plugin declares it can run.
 - **Setup guide** shows the command that adds the marketplace.
+- **Latest · Stable** appears when the [stable channel](#stable-channel) has an older version. The plugin's page lists the commands that return to it.
 
 ![A plugin page: documentation and installation commands](docs/images/website-plugin.png)
 

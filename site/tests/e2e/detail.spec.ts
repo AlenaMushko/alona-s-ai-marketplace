@@ -34,6 +34,22 @@ test.describe('plugin-detail: view, deep links, focus and title (AC-1, AC-13, AC
     await expect(h1(page)).toHaveText('code-review');
   });
 
+  test('a plugin with an older stable release shows both versions and the commands that return to it', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('./#/?q=code-review');
+    await expect(page.locator('article.card[data-type="plugin"]').first()).toContainText('Latest 1.2.0 · Stable 1.1.0');
+    await page.goto('./#/plugin/code-review');
+    await expect(page.locator('.detail-title')).toContainText('Latest 1.2.0 · Stable 1.1.0');
+    const stable = page.locator('section[aria-labelledby="stable-h"]');
+    await expect(stable.locator('code')).toHaveCount(5);
+    await stable.getByRole('button', { name: 'Copy command: Install the stable version' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin install code-review@mkt-stable');
+    expect((await new AxeBuilder({ page }).include('section[aria-labelledby="stable-h"]').analyze()).violations).toEqual([]);
+    await page.goto('./#/plugin/tool-00');
+    await expect(page.locator('.detail-title')).toContainText('v1.0.0');
+    await expect(page.locator('section[aria-labelledby="stable-h"]')).toHaveCount(0);
+  });
+
   test('a component link opens its document and moves focus to its heading; frontmatter is a labelled list', async ({ page }) => {
     await page.goto('./#/plugin/code-review/agent/reviewer');
     const heading = page.getByRole('heading', { level: 4, name: 'reviewer' });
