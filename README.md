@@ -14,6 +14,7 @@ A public [Claude Code](https://code.claude.com/docs/en/overview) plugin marketpl
 - [Using the plugins](#using-the-plugins)
 - [Using the website](#using-the-website)
 - [Updating and removing](#updating-and-removing)
+- [Stable channel](#stable-channel)
 - [Repository structure](#repository-structure)
 - [Development](#development)
 - [Security](#security)
@@ -122,6 +123,27 @@ Auto-update is off by default for third-party marketplaces, and this repository 
 After an update, run `/reload-plugins` or start a new session.
 
 **How a change reaches you:** the maintainer raises the plugin's `version` and adds a `CHANGELOG.md` entry, CI checks the pull request, and the merge to `main` publishes it. You receive it when you update. The website is rebuilt by the same merge.
+
+## Stable channel
+
+There are two channels. Each is a marketplace of its own, so choose one per plugin.
+
+| Channel | Marketplace | Content |
+| :- | :- | :- |
+| Latest | `alona-s-ai-marketplace` | The newest release, from the branch `main` |
+| Stable | `alona-s-ai-marketplace-stable` | The last release that was verified in a real project, from the branch `stable`. Now `sdd-engineering` 1.0.0 |
+
+If a new release causes trouble, return to the stable one:
+
+```bash
+claude plugin uninstall sdd-engineering@alona-s-ai-marketplace
+claude plugin prune    # removes the dependencies that came with it
+claude plugin marketplace add AlenaMushko/alona-s-ai-marketplace#stable
+claude plugin install sdd-engineering@alona-s-ai-marketplace-stable
+claude plugin list     # shows the active version
+```
+
+Then start a new session. To go back to the latest release, uninstall the stable copy and install `sdd-engineering@alona-s-ai-marketplace`. Each channel has its own plugin data, so finish a `run-plan` before you switch.
 
 ## Repository structure
 

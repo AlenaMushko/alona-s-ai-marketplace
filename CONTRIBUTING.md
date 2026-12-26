@@ -66,6 +66,31 @@ Change the version whenever a file in the plugin changes, except `README.md`, `C
 
 **Before a first release,** also verify from GitHub in a clean `CLAUDE_CONFIG_DIR`: discovery, install, manual update, auto-update, data kept across an update, and a rollback. A local-path install loads files in place and hides cache problems.
 
+## Channels
+
+`main` is the latest channel. The branch `stable` is the stable channel: the files of a verified release, with the marketplace name `alona-s-ai-marketplace-stable`. Claude Code needs a different name for each channel.
+
+A release may move to `stable` when:
+
+1. It is tagged and CI passed on `main`.
+2. Its evals pass.
+3. A complete workflow with it succeeded in a real project.
+
+```bash
+git switch stable && git pull --ff-only
+git rm -rq plugins/<name>
+git restore --source=<name>--v<version> --staged --worktree -- plugins/<name>
+claude plugin validate . --strict
+claude plugin eval plugins --case run-plan-unapproved --scaffold --allow-tools Bash Write --ablation none   # smoke eval
+git commit -m "chore(<name>): promote <version> to stable" && git push origin stable
+```
+
+- Never merge `main` into `stable`, or `stable` into `main`: the marketplace name would change.
+- Dependencies are resolved from the release tags, not from the branch. `stable` therefore gets the highest tagged version that satisfies a range such as `^1.0.0`. Release a risky change to a dependency as a new major version.
+- CI does not run on `stable`. Run the checks above yourself.
+
+**If a release is bad,** users can return to `stable` at once ([README](README.md#stable-channel)). Then fix the latest channel with a rollback release, as below.
+
 ## Rolling back
 
 ```bash
